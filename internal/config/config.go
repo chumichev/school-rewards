@@ -20,6 +20,8 @@ type Config struct {
 	TLSMode string
 	// PublicURL is the external base URL used in e-mailed links, e.g. https://grades.example.com.
 	PublicURL string
+	// TrustProxy honours X-Forwarded-For / X-Forwarded-Proto from a reverse proxy.
+	TrustProxy bool
 	// Location is the server time zone used for "today", edit windows and schedules.
 	Location *time.Location
 }
@@ -32,6 +34,7 @@ func FromEnv() (*Config, error) {
 		TLSMode:   strings.ToLower(env("SR_TLS", "off")),
 		PublicURL: strings.TrimRight(os.Getenv("SR_PUBLIC_URL"), "/"),
 	}
+	c.TrustProxy = os.Getenv("SR_TRUST_PROXY") == "1" || strings.EqualFold(os.Getenv("SR_TRUST_PROXY"), "true")
 	tz := env("TZ", "Europe/Moscow")
 	loc, err := time.LoadLocation(tz)
 	if err != nil {

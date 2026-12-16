@@ -64,7 +64,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	srv := api.New(a, web.Dist(), cfg.PublicURL, api.Services{})
+	srv := api.New(a, web.Dist(), cfg.PublicURL, cfg.TrustProxy, api.Services{})
 	return serve(ctx, cfg, srv)
 }
 

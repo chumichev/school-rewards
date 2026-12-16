@@ -11,9 +11,10 @@ import (
 )
 
 type Server struct {
-	App       *app.App
-	Static    fs.FS
-	PublicURL string // optional fixed base URL for e-mailed links
+	App        *app.App
+	Static     fs.FS
+	PublicURL  string // optional fixed base URL for e-mailed links
+	TrustProxy bool
 	// Hooks for optional services; nil-safe.
 	Services Services
 
@@ -21,8 +22,8 @@ type Server struct {
 	limiter *rateLimiter
 }
 
-func New(a *app.App, static fs.FS, publicURL string, svc Services) *Server {
-	s := &Server{App: a, Static: static, PublicURL: publicURL, Services: svc, mux: http.NewServeMux(), limiter: newRateLimiter()}
+func New(a *app.App, static fs.FS, publicURL string, trustProxy bool, svc Services) *Server {
+	s := &Server{App: a, Static: static, PublicURL: publicURL, TrustProxy: trustProxy, Services: svc, mux: http.NewServeMux(), limiter: newRateLimiter()}
 	s.routes()
 	return s
 }

@@ -76,4 +76,6 @@ func pathID(r *http.Request, name string) (int64, bool) {
 	return id, err == nil && id > 0
 }
 
-func badID(w http.ResponseWriter) { writeErr(w, http.StatusBadRequest, "bad_id", "Некорректный идентификатор") }
+func badID(w http.ResponseWriter) {
+	writeErr(w, http.StatusBadRequest, "bad_id", "Некорректный идентификатор")
+}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/chumichev/school-rewards/internal/clock"
+	"github.com/chumichev/school-rewards/internal/mailer"
 	"github.com/chumichev/school-rewards/internal/secrets"
 )
 
@@ -16,6 +17,9 @@ type App struct {
 	Clock   *clock.Clock
 	Secrets *secrets.Box
 	DataDir string
+
+	// MailSender delivers e-mail; nil means real SMTP. Replaced in tests.
+	MailSender func(context.Context, mailer.Config, mailer.Message) error
 }
 
 func New(db *sql.DB, c *clock.Clock, box *secrets.Box, dataDir string) *App {

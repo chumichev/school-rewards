@@ -161,3 +161,5 @@ func (e *env) lastMailLink(t *testing.T) string {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func mustJSON(v any) []byte { b, _ := json.Marshal(v); return b }

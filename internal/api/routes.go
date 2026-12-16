@@ -81,6 +81,14 @@ func (s *Server) routes() {
 	m.HandleFunc("DELETE /api/files/{id}", s.auth(s.handleDeleteFile))
 	m.HandleFunc("GET /api/children/{id}/files", s.auth(s.handleChildFiles))
 
+	// backups (admin)
+	m.HandleFunc("GET /api/backups/settings", s.auth(s.handleGetBackupSettings))
+	m.HandleFunc("PUT /api/backups/settings", s.auth(s.handlePutBackupSettings))
+	m.HandleFunc("GET /api/backups", s.auth(s.handleBackupRuns))
+	m.HandleFunc("POST /api/backups", s.auth(s.handleBackupNow))
+	m.HandleFunc("GET /api/backups/targets/{idx}/archives", s.auth(s.handleTargetArchives))
+	m.HandleFunc("POST /api/backups/restore", s.auth(s.handleRestore))
+
 	// audit log
 	m.HandleFunc("GET /api/audit", s.auth(s.handleAudit))
 

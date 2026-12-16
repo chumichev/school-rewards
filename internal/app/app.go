@@ -18,6 +18,13 @@ type App struct {
 	Secrets *secrets.Box
 	DataDir string
 
+	// Version is the build version, recorded in backups.
+	Version string
+	// Notifier delivers push notifications; nil until push is configured.
+	Notifier Notifier
+	// Restart asks the process to restart (used after staging a restore).
+	Restart func()
+
 	// MailSender delivers e-mail; nil means real SMTP. Replaced in tests.
 	MailSender func(context.Context, mailer.Config, mailer.Message) error
 }

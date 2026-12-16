@@ -90,3 +90,15 @@
 | DELETE | /api/files/{id} | автор или родитель | |
 | GET | /api/children/{id}/files | по правам | Фото ребёнка, `grade_id` |
 | GET | /api/files/usage | родитель | Занято, квота, лимит файла |
+
+### Резервные копии (админ)
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| GET, PUT | /api/backups/settings | Расписание (день, время), сколько хранить, пароль шифрования, места хранения: `local`, `s3`, `webdav`. Секреты не возвращаются |
+| GET | /api/backups | Последние запуски со статусом по каждому месту |
+| POST | /api/backups | Сделать копию сейчас |
+| GET | /api/backups/targets/{idx}/archives | Копии в месте хранения |
+| POST | /api/backups/restore | Восстановить: multipart `file` + `passphrase` или JSON `{target, name, passphrase}`. Архив проверяется, приложение перезапускается и подменяет данные; прежние данные остаются в `data/before-restore-*` |
+
+Архив: `school-rewards-ГГГГММДД-ччммсс.tar.gz.age` (снимок базы через VACUUM INTO, файлы, ключ шифрования секретов), зашифрован паролем (age, scrypt). Без пароля восстановить копию нельзя.

@@ -14,16 +14,16 @@ import (
 )
 
 type File struct {
-	ID        int64   `json:"id"`
-	OwnerID   int64   `json:"owner_id"`
-	ChildID   *int64  `json:"child_id"`
-	Kind      string  `json:"kind"`
-	GradeID   *int64  `json:"grade_id"`
-	Caption   string  `json:"caption"`
-	Size      int64   `json:"size"`
-	Width     int     `json:"width"`
-	Height    int     `json:"height"`
-	CreatedAt string  `json:"created_at"`
+	ID        int64  `json:"id"`
+	OwnerID   int64  `json:"owner_id"`
+	ChildID   *int64 `json:"child_id"`
+	Kind      string `json:"kind"`
+	GradeID   *int64 `json:"grade_id"`
+	Caption   string `json:"caption"`
+	Size      int64  `json:"size"`
+	Width     int    `json:"width"`
+	Height    int    `json:"height"`
+	CreatedAt string `json:"created_at"`
 	path      string
 	thumbPath string
 }
@@ -301,4 +301,3 @@ func (a *App) FilesUsage(ctx context.Context, actor *User) (map[string]int64, er
 	}
 	return map[string]int64{"used": used, "count": count, "quota": g.FilesQuota, "max_file_size": g.MaxFileSize}, nil
 }
-

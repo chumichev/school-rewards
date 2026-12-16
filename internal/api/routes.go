@@ -74,6 +74,13 @@ func (s *Server) routes() {
 
 	s.analyticsRoutes()
 
+	// files: avatars and photos
+	m.HandleFunc("POST /api/files", s.auth(s.handleUpload))
+	m.HandleFunc("GET /api/files/usage", s.auth(s.handleFilesUsage))
+	m.HandleFunc("GET /api/files/{id}", s.auth(s.handleGetFile))
+	m.HandleFunc("DELETE /api/files/{id}", s.auth(s.handleDeleteFile))
+	m.HandleFunc("GET /api/children/{id}/files", s.auth(s.handleChildFiles))
+
 	// audit log
 	m.HandleFunc("GET /api/audit", s.auth(s.handleAudit))
 

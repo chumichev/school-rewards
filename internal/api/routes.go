@@ -72,6 +72,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/children/{id}/years/{year}/subjects", s.auth(s.handleGetChildSubjects))
 	m.HandleFunc("PUT /api/children/{id}/years/{year}/subjects", s.auth(s.handlePutChildSubjects))
 
+	s.analyticsRoutes()
+
 	// audit log
 	m.HandleFunc("GET /api/audit", s.auth(s.handleAudit))
 

@@ -81,6 +81,12 @@ func (s *Server) routes() {
 	m.HandleFunc("DELETE /api/files/{id}", s.auth(s.handleDeleteFile))
 	m.HandleFunc("GET /api/children/{id}/files", s.auth(s.handleChildFiles))
 
+	// push notifications
+	m.HandleFunc("GET /api/push", s.auth(s.handlePushKey))
+	m.HandleFunc("POST /api/push/subscriptions", s.auth(s.handlePushSubscribe))
+	m.HandleFunc("DELETE /api/push/subscriptions", s.auth(s.handlePushUnsubscribe))
+	m.HandleFunc("POST /api/push/test", s.auth(s.handlePushTest))
+
 	// backups (admin)
 	m.HandleFunc("GET /api/backups/settings", s.auth(s.handleGetBackupSettings))
 	m.HandleFunc("PUT /api/backups/settings", s.auth(s.handlePutBackupSettings))

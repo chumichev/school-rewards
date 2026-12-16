@@ -18,6 +18,8 @@ type App struct {
 	Secrets *secrets.Box
 	DataDir string
 
+	// PublicURL is the external base URL used in e-mailed links (may be empty).
+	PublicURL string
 	// Version is the build version, recorded in backups.
 	Version string
 	// Notifier delivers push notifications; nil until push is configured.

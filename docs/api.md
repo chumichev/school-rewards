@@ -102,3 +102,14 @@
 | POST | /api/backups/restore | Восстановить: multipart `file` + `passphrase` или JSON `{target, name, passphrase}`. Архив проверяется, приложение перезапускается и подменяет данные; прежние данные остаются в `data/before-restore-*` |
 
 Архив: `school-rewards-ГГГГММДД-ччммсс.tar.gz.age` (снимок базы через VACUUM INTO, файлы, ключ шифрования секретов), зашифрован паролем (age, scrypt). Без пароля восстановить копию нельзя.
+
+### Уведомления
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| GET | /api/push | Публичный VAPID-ключ, число подписанных устройств, открыт ли сайт по HTTPS |
+| POST | /api/push/subscriptions | Подписать устройство: `PushSubscription.toJSON()` из браузера |
+| DELETE | /api/push/subscriptions | `{endpoint}` |
+| POST | /api/push/test | Тестовое уведомление себе |
+
+Еженедельная сводка уходит в день и время из `/api/settings` (`digest_weekday`, `digest_time`, по умолчанию воскресенье 18:00): ребёнку и тем же списком родителям и наблюдателям по их детям. Каналы: push, если `notify_push`, и почта, если `notify_email`; `notify_digest=false` отключает сводку. Нажатие открывает `/analytics?child=…&subjects=…`. С 15 августа родителям приходит напоминание создать следующий учебный год.

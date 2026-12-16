@@ -21,6 +21,7 @@ import (
 	"github.com/chumichev/school-rewards/internal/clock"
 	"github.com/chumichev/school-rewards/internal/config"
 	"github.com/chumichev/school-rewards/internal/db"
+	"github.com/chumichev/school-rewards/internal/push"
 	"github.com/chumichev/school-rewards/internal/scheduler"
 	"github.com/chumichev/school-rewards/internal/secrets"
 	"github.com/chumichev/school-rewards/web"
@@ -75,6 +76,16 @@ func run() (restart bool, err error) {
 	clk := clock.New(cfg.Location)
 	a := app.New(database, clk, box, cfg.DataDir)
 	a.Version = version
+	a.PublicURL = cfg.PublicURL
+	subscriber := "mailto:admin@localhost"
+	if cfg.PublicURL != "" {
+		subscriber = cfg.PublicURL
+	}
+	pushSvc, err := push.New(context.Background(), a, subscriber)
+	if err != nil {
+		return false, fmt.Errorf("push: %w", err)
+	}
+	a.Notifier = pushSvc
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	ctx, cancel := context.WithCancel(ctx)
@@ -84,9 +95,11 @@ func run() (restart bool, err error) {
 	scheduler.Start(ctx, time.Minute,
 		scheduler.Job{Name: "cleanup", Run: a.CleanupExpired},
 		scheduler.Job{Name: "backup", Run: a.BackupIfDue},
+		scheduler.Job{Name: "digest", Run: a.DigestIfDue},
+		scheduler.Job{Name: "year-reminder", Run: a.YearReminderIfDue},
 	)
 
-	srv := api.New(a, web.Dist(), cfg.PublicURL, cfg.TrustProxy, api.Services{})
+	srv := api.New(a, web.Dist(), cfg.PublicURL, cfg.TrustProxy, api.Services{Push: pushSvc})
 	err = serve(ctx, cfg, srv)
 	return restart, err
 }

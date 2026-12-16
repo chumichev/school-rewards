@@ -80,3 +80,13 @@
 | GET | /api/children/{id}/analytics/attention | Предметы для еженедельной сводки: просел или ниже порога |
 
 Из любого отчёта к оценкам ведёт `GET /api/children/{id}/grades` с теми же фильтрами.
+
+### Файлы
+
+| Метод | Путь | Кто | Назначение |
+|---|---|---|---|
+| POST | /api/files | multipart: `file`, `kind`=avatar\|photo, `user_id`, `child_id`, `grade_id`, `caption` | Загрузка; фото уменьшается, EXIF (в том числе геолокация) удаляется, делается превью |
+| GET | /api/files/{id}[?thumb=1] | по правам | Файл отдаётся только через приложение |
+| DELETE | /api/files/{id} | автор или родитель | |
+| GET | /api/children/{id}/files | по правам | Фото ребёнка, `grade_id` |
+| GET | /api/files/usage | родитель | Занято, квота, лимит файла |

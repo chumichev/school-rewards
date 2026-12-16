@@ -243,3 +243,48 @@ func (s *Server) handlePutChildSubjects(w http.ResponseWriter, r *http.Request, 
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"subject_ids": ids})
 }
+
+// --- analytics ---
+
+func rangeFrom(r *http.Request) app.Range {
+	q := r.URL.Query()
+	return app.Range{YearID: qInt(r, "year_id"), PeriodID: qInt(r, "period_id"), From: q.Get("from"), To: q.Get("to")}
+}
+
+func (s *Server) analytics(fn func(r *http.Request, u *app.User, child int64) (any, error)) authedHandler {
+	return func(w http.ResponseWriter, r *http.Request, u *app.User) {
+		child, ok := pathID(r, "id")
+		if !ok {
+			badID(w)
+			return
+		}
+		v, err := fn(r, u, child)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, v)
+	}
+}
+
+func (s *Server) analyticsRoutes() {
+	m := s.mux
+	m.HandleFunc("GET /api/children/{id}/analytics/summary", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
+		return s.App.AnalyticsSummary(r.Context(), u, c, rangeFrom(r))
+	})))
+	m.HandleFunc("GET /api/children/{id}/analytics/trend", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
+		return s.App.AnalyticsTrend(r.Context(), u, c, rangeFrom(r))
+	})))
+	m.HandleFunc("GET /api/children/{id}/analytics/forecast", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
+		return s.App.AnalyticsForecast(r.Context(), u, c, qInt(r, "period_id"))
+	})))
+	m.HandleFunc("GET /api/children/{id}/analytics/compare", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
+		return s.App.AnalyticsCompare(r.Context(), u, c, r.URL.Query().Get("kind"))
+	})))
+	m.HandleFunc("GET /api/children/{id}/analytics/balance", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
+		return s.App.AnalyticsBalance(r.Context(), u, c, qInt(r, "year_id"))
+	})))
+	m.HandleFunc("GET /api/children/{id}/analytics/attention", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
+		return s.App.AnalyticsAttention(r.Context(), u, c)
+	})))
+}

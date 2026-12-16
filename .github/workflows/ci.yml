@@ -13,7 +13,12 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test -race ./...
+      # The image is CGO-free; check both target architectures compile on every PR.
+      - run: GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o /dev/null ./cmd/school-rewards
+      - run: GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o /dev/null ./cmd/school-rewards
+  # Multi-arch image only for main: building it on every PR of a stack hits Docker Hub pull limits.
   image:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     needs: test
     permissions:
@@ -24,7 +29,6 @@ jobs:
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
-        if: github.event_name == 'push'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -33,5 +37,5 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name == 'push' }}
+          push: true
           tags: ghcr.io/${{ github.repository }}:latest

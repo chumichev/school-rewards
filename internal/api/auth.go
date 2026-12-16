@@ -98,6 +98,9 @@ func (s *Server) auth(h authedHandler) http.HandlerFunc {
 			writeErr(w, http.StatusUnauthorized, "unauthorized", "Сессия истекла, войдите снова")
 			return
 		}
+		if sess.Renewed {
+			s.setSessionCookie(w, r, sess)
+		}
 		if unsafeMethod(r.Method) {
 			tok := r.Header.Get("X-CSRF-Token")
 			if !s.sameOrigin(r) || tok == "" || subtle.ConstantTimeCompare([]byte(tok), []byte(sess.CSRF)) != 1 {

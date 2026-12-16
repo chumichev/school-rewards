@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -20,6 +21,8 @@ import (
 	"github.com/chumichev/school-rewards/internal/clock"
 	"github.com/chumichev/school-rewards/internal/config"
 	"github.com/chumichev/school-rewards/internal/db"
+	"github.com/chumichev/school-rewards/internal/push"
+	"github.com/chumichev/school-rewards/internal/scheduler"
 	"github.com/chumichev/school-rewards/internal/secrets"
 	"github.com/chumichev/school-rewards/web"
 )
@@ -32,40 +35,73 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(healthcheck())
 	}
-	if err := run(); err != nil {
+	restart, err := run()
+	if err != nil {
 		slog.Error("fatal", "err", err)
 		os.Exit(1)
 	}
+	if restart {
+		// Docker's restart policy brings the app back up with the restored data.
+		slog.Info("exiting for restart")
+		os.Exit(3)
+	}
 }
 
-func run() error {
+func run() (restart bool, err error) {
 	slog.Info("starting school-rewards", "version", version)
 	cfg, err := config.FromEnv()
 	if err != nil {
-		return err
+		return false, err
 	}
 	for _, d := range []string{cfg.DataDir, filepath.Join(cfg.DataDir, "files"), filepath.Join(cfg.DataDir, "keys")} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
-			return err
+			return false, err
 		}
+	}
+	if applied, err := app.ApplyPendingRestore(cfg.DataDir); err != nil {
+		return false, fmt.Errorf("restore from backup: %w", err)
+	} else if applied {
+		slog.Warn("data restored from backup; previous data kept in data/before-restore-*")
 	}
 	box, err := secrets.LoadOrCreate(filepath.Join(cfg.DataDir, "keys", "secret.key"))
 	if err != nil {
-		return err
+		return false, err
 	}
 	database, err := db.Open(filepath.Join(cfg.DataDir, "app.db"))
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer database.Close()
 
 	clk := clock.New(cfg.Location)
 	a := app.New(database, clk, box, cfg.DataDir)
+	a.Version = version
+	a.PublicURL = cfg.PublicURL
+	subscriber := "mailto:admin@localhost"
+	if cfg.PublicURL != "" {
+		subscriber = cfg.PublicURL
+	}
+	pushSvc, err := push.New(context.Background(), a, subscriber)
+	if err != nil {
+		return false, fmt.Errorf("push: %w", err)
+	}
+	a.Notifier = pushSvc
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	a.Restart = func() { restart = true; cancel() }
 
-	srv := api.New(a, web.Dist(), cfg.PublicURL, api.Services{})
-	return serve(ctx, cfg, srv)
+	scheduler.Start(ctx, time.Minute,
+		scheduler.Job{Name: "cleanup", Run: a.CleanupExpired},
+		scheduler.Job{Name: "backup", Run: a.BackupIfDue},
+		scheduler.Job{Name: "digest", Run: a.DigestIfDue},
+		scheduler.Job{Name: "year-reminder", Run: a.YearReminderIfDue},
+	)
+
+	srv := api.New(a, web.Dist(), cfg.PublicURL, cfg.TrustProxy, api.Services{Push: pushSvc})
+	err = serve(ctx, cfg, srv)
+	return restart, err
 }
 
 func serve(ctx context.Context, cfg *config.Config, h http.Handler) error {

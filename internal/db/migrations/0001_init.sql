@@ -123,8 +123,20 @@ CREATE TABLE work_type_coef_versions (
     UNIQUE (work_type_id, effective_from)
 );
 
+-- School years (e.g. 2026–2027: 2026-09-01 … 2027-05-31). Every grade belongs to one.
+CREATE TABLE academic_years (
+    id          INTEGER PRIMARY KEY,
+    name        TEXT NOT NULL UNIQUE,
+    start_date  TEXT NOT NULL,
+    end_date    TEXT NOT NULL,
+    created_at  TEXT NOT NULL,
+    CHECK (end_date > start_date)
+);
+
+-- Quarters / trimesters inside a school year.
 CREATE TABLE academic_periods (
     id          INTEGER PRIMARY KEY,
+    year_id     INTEGER NOT NULL REFERENCES academic_years(id) ON DELETE CASCADE,
     name        TEXT NOT NULL,
     start_date  TEXT NOT NULL,
     end_date    TEXT NOT NULL,
@@ -150,6 +162,7 @@ CREATE TABLE files (
 );
 CREATE INDEX files_child ON files(child_id, created_at);
 
+-- Every child has fully separate grades, accruals, payouts and balance (keyed by child_id).
 CREATE TABLE grades (
     id              INTEGER PRIMARY KEY,
     child_id        INTEGER NOT NULL REFERENCES users(id),
@@ -158,6 +171,8 @@ CREATE TABLE grades (
     value           INTEGER NOT NULL CHECK (value BETWEEN 1 AND 5),
     school_coef     REAL    NOT NULL CHECK (school_coef > 0),
     grade_date      TEXT    NOT NULL,
+    -- school year the grade belongs to, derived from grade_date
+    academic_year_id INTEGER NOT NULL REFERENCES academic_years(id),
     comment         TEXT,
     -- frozen accrual and the multipliers it was computed from (JSON)
     amount          INTEGER NOT NULL,
@@ -169,6 +184,7 @@ CREATE TABLE grades (
     deleted_at      TEXT
 );
 CREATE INDEX grades_child_date ON grades(child_id, grade_date);
+CREATE INDEX grades_child_year ON grades(child_id, academic_year_id);
 CREATE INDEX grades_child_subject ON grades(child_id, subject_id, grade_date);
 
 -- Reserved for manual bonuses/fines (not in v1, see spec open question 2).

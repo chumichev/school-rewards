@@ -1,0 +1,21 @@
+services:
+  school-rewards:
+    image: ghcr.io/chumichev/school-rewards:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      # Built-in HTTPS (SR_TLS=autocert): also publish 80 and 443.
+      # - "80:80"
+      # - "443:443"
+    environment:
+      TZ: Europe/Moscow
+      # External address used in e-mailed links (invites, password reset).
+      # SR_PUBLIC_URL: https://grades.example.com
+      # Built-in Let's Encrypt instead of a reverse proxy:
+      # SR_TLS: autocert
+      # SR_DOMAIN: grades.example.com
+      # Behind Caddy/Traefik/NPM: trust X-Forwarded-For for rate limiting.
+      # SR_TRUST_PROXY: "1"
+    volumes:
+      - ./data:/data

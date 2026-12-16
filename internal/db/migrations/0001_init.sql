@@ -195,6 +195,9 @@ CREATE TABLE payouts (
     child_id    INTEGER NOT NULL REFERENCES users(id),
     amount      INTEGER NOT NULL CHECK (amount > 0),
     payout_date TEXT    NOT NULL,
+    -- balance restarts every school year, so each payout settles one year's accruals;
+    -- defaults to the year of payout_date or the last year that ended before it (summer)
+    academic_year_id INTEGER NOT NULL REFERENCES academic_years(id),
     comment     TEXT,
     entered_on  TEXT    NOT NULL,
     created_by  INTEGER NOT NULL REFERENCES users(id),
@@ -203,6 +206,7 @@ CREATE TABLE payouts (
     deleted_at  TEXT
 );
 CREATE INDEX payouts_child_date ON payouts(child_id, payout_date);
+CREATE INDEX payouts_child_year ON payouts(child_id, academic_year_id);
 
 -- Append-only audit log.
 CREATE TABLE audit_log (

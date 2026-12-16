@@ -47,3 +47,20 @@
 | POST | /api/years/{id}/periods | родитель | Четверть внутри года |
 | PUT, DELETE | /api/periods/{id} | родитель | Изменить, удалить четверть |
 | GET | /api/audit | родитель | Журнал: child_id, entity, actor_id, before_id, limit |
+
+### Оценки, выплаты, баланс
+
+| Метод | Путь | Кто | Назначение |
+|---|---|---|---|
+| POST | /api/grades/preview | родитель | Сумма и раскладка до сохранения |
+| POST | /api/grades | родитель | Одна оценка или `{"grades":[...]}` пачкой (атомарно) |
+| GET, PUT, DELETE | /api/grades/{id} | просмотр по правам; правка в окне 14 дней | Карточка с раскладкой множителей |
+| GET | /api/children/{id}/grades | по правам | Фильтры: year_id, from, to, subject_id, work_type_id, value, final, limit, offset |
+| POST | /api/payouts | родитель | Выплата; academic_year_id по умолчанию — год даты или только что закончившийся |
+| PUT, DELETE | /api/payouts/{id} | родитель, в окне 14 дней | |
+| GET | /api/children/{id}/payouts | по правам | `year_id` |
+| GET | /api/children/{id}/balance | по правам | Баланс за год (по умолчанию текущий) |
+| GET | /api/children/{id}/balances | по правам | Все годы: текущий и архив |
+| GET, PUT | /api/children/{id}/years/{year}/subjects | по правам / родитель | Список предметов ребёнка на год; `copy_from_year_id` переносит из прошлого |
+
+Окно правки: запись можно менять в день ввода и следующие 13 дней (`editable_until` в ответе), с 15-го дня сервер отвечает `423 edit_window_closed`.

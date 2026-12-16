@@ -19,6 +19,8 @@ type Session struct {
 	CSRF      string
 	UserID    int64
 	ExpiresAt time.Time
+	// Renewed is set when the sliding expiry moved; the cookie should be re-issued.
+	Renewed bool
 }
 
 var errBadLogin = &Error{KindUnauthorized, "bad_credentials", "Неверный логин или пароль"}
@@ -122,6 +124,15 @@ func (a *App) SessionUser(ctx context.Context, token string) (*User, *Session, e
 		return nil, nil, nil
 	}
 	s.Token = token
+	// Sliding expiry: active sessions are renewed at most once a day.
+	now := a.Clock.Now().UTC()
+	if s.ExpiresAt.Sub(now) < SessionTTL-24*time.Hour {
+		s.ExpiresAt = now.Add(SessionTTL)
+		if _, err := a.DB.ExecContext(ctx, `UPDATE sessions SET expires_at=? WHERE token_hash=?`, s.ExpiresAt.Format(time.RFC3339), hashToken(token)); err != nil {
+			return nil, nil, err
+		}
+		s.Renewed = true
+	}
 	return u, &s, nil
 }
 

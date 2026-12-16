@@ -56,6 +56,22 @@ func (s *Server) routes() {
 	m.HandleFunc("PUT /api/periods/{id}", s.auth(s.handleUpdatePeriod))
 	m.HandleFunc("DELETE /api/periods/{id}", s.auth(s.handleDeletePeriod))
 
+	// grades, payouts, balance
+	m.HandleFunc("POST /api/grades/preview", s.auth(s.handlePreviewGrade))
+	m.HandleFunc("POST /api/grades", s.auth(s.handleCreateGrades))
+	m.HandleFunc("GET /api/grades/{id}", s.auth(s.handleGetGrade))
+	m.HandleFunc("PUT /api/grades/{id}", s.auth(s.handleUpdateGrade))
+	m.HandleFunc("DELETE /api/grades/{id}", s.auth(s.handleDeleteGrade))
+	m.HandleFunc("GET /api/children/{id}/grades", s.auth(s.handleListGrades))
+	m.HandleFunc("POST /api/payouts", s.auth(s.handleCreatePayout))
+	m.HandleFunc("PUT /api/payouts/{id}", s.auth(s.handleUpdatePayout))
+	m.HandleFunc("DELETE /api/payouts/{id}", s.auth(s.handleDeletePayout))
+	m.HandleFunc("GET /api/children/{id}/payouts", s.auth(s.handleListPayouts))
+	m.HandleFunc("GET /api/children/{id}/balance", s.auth(s.handleBalance))
+	m.HandleFunc("GET /api/children/{id}/balances", s.auth(s.handleBalances))
+	m.HandleFunc("GET /api/children/{id}/years/{year}/subjects", s.auth(s.handleGetChildSubjects))
+	m.HandleFunc("PUT /api/children/{id}/years/{year}/subjects", s.auth(s.handlePutChildSubjects))
+
 	// audit log
 	m.HandleFunc("GET /api/audit", s.auth(s.handleAudit))
 

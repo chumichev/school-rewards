@@ -1,4 +1,5 @@
 <script>
+  import PasswordPair from '../components/PasswordPair.svelte'
   import { get, api, patch } from '../lib/api.js'
   import { signedIn, navigate } from '../lib/state.svelte.js'
   import { ROLES } from '../lib/labels.js'
@@ -7,6 +8,7 @@
   let error = $state('')
   let name = $state('')
   let password = $state('')
+  let pwOk = $state(false)
   let busy = $state(false)
   const ROLE_TEXT = {
     observer: 'Роль — наблюдатель: вы будете видеть оценки, награды и аналитику, без возможности что-то менять.',
@@ -45,10 +47,10 @@
     <div class="z-card" style="display:flex;flex-direction:column;gap:16px">
       <div class="z-field"><label for="nm">Как вас называть</label><input class="z-input" id="nm" bind:value={name} /></div>
       <div class="z-field"><label for="em">Email</label><input class="z-input" id="em" value={info.email} readonly style="background:var(--surface-sunken)" /></div>
-      <div class="z-field"><label for="pw">Придумайте пароль</label><input class="z-input" id="pw" type="password" autocomplete="new-password" minlength="10" bind:value={password} required /><p class="z-caption">Не короче 10 символов.</p></div>
+      <PasswordPair bind:password bind:ok={pwOk} />
     </div>
   {/if}
   {#if error}<div class="z-notice z-notice--error"><span>{error}</span></div>{/if}
   <div style="flex:1"></div>
-  {#if info}<button class="z-btn z-btn--primary z-btn--block" disabled={busy}>Принять и войти</button>{/if}
+  {#if info}<button class="z-btn z-btn--primary z-btn--block" disabled={busy || !pwOk}>Принять и войти</button>{/if}
 </form>

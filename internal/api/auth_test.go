@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -180,4 +181,27 @@ func TestCatalogVersions(t *testing.T) {
 	admin.must(201, "POST", "/api/years/"+y+"/periods", map[string]string{"name": "2 четверть", "start_date": "2026-11-05", "end_date": "2026-12-28"})
 	admin.must(409, "POST", "/api/years/"+y+"/periods", map[string]string{"name": "X", "start_date": "2026-12-01", "end_date": "2027-01-15"})
 	admin.must(400, "POST", "/api/years/"+y+"/periods", map[string]string{"name": "Лето", "start_date": "2027-06-01", "end_date": "2027-06-30"})
+}
+
+// The only admin forgot the password: the server-side command issues a link.
+func TestEmergencyResetLink(t *testing.T) {
+	e := newEnv(t)
+	e.setupFamily()
+	ctx := context.Background()
+	if _, err := e.app.EmergencyResetLink(ctx, "nobody@example.com", e.srv.URL); err == nil {
+		t.Fatal("unknown e-mail must fail")
+	}
+	list, err := e.app.AdultAccounts(ctx)
+	if err != nil || len(list) != 1 || list[0].Email != "pavel@example.com" {
+		t.Fatalf("accounts: %v %+v", err, list)
+	}
+	link, err := e.app.EmergencyResetLink(ctx, " Pavel@Example.com ", e.srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok := strings.TrimPrefix(link, e.srv.URL+"/reset/")
+	c := e.client()
+	c.must(200, "POST", "/api/password-reset/"+tok, map[string]string{"password": "brand-new-pass"})
+	c.must(409, "POST", "/api/password-reset/"+tok, map[string]string{"password": "another-pass"})
+	e.client().login("pavel@example.com", "brand-new-pass")
 }

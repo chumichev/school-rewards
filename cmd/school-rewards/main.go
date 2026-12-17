@@ -35,6 +35,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(healthcheck())
 	}
+	if len(os.Args) > 1 && os.Args[1] == "reset-password" {
+		os.Exit(resetPassword(os.Args[2:]))
+	}
 	restart, err := run()
 	if err != nil {
 		slog.Error("fatal", "err", err)
@@ -143,6 +146,62 @@ func shutdown(s *http.Server) {
 }
 
 // healthcheck is used by the Docker HEALTHCHECK (distroless images have no curl).
+// resetPassword prints a one-time password reset link. It is the way back in
+// when the only admin has forgotten their password:
+//
+//	docker exec school-rewards /school-rewards reset-password you@example.com
+//
+// Without an e-mail it lists the accounts that sign in with a password.
+func resetPassword(args []string) int {
+	cfg, err := config.FromEnv()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	box, err := secrets.LoadOrCreate(filepath.Join(cfg.DataDir, "keys", "secret.key"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	database, err := db.Open(filepath.Join(cfg.DataDir, "app.db"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer database.Close()
+	a := app.New(database, clock.New(cfg.Location), box, cfg.DataDir)
+	ctx := context.Background()
+	if len(args) != 1 {
+		list, err := a.AdultAccounts(ctx)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		fmt.Println("Использование: school-rewards reset-password <email>")
+		fmt.Println("Учётные записи с паролем:")
+		for _, u := range list {
+			off := ""
+			if u.Disabled {
+				off = " (отключена)"
+			}
+			fmt.Printf("  %s  %s, %s%s\n", u.Email, u.Name, u.Role, off)
+		}
+		return 2
+	}
+	base := cfg.PublicURL
+	if base == "" {
+		base = "http://<адрес-приложения>"
+	}
+	link, err := a.EmergencyResetLink(ctx, args[0], base)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	fmt.Println("Ссылка для нового пароля (одноразовая, действует 24 часа):")
+	fmt.Println(link)
+	return 0
+}
+
 func healthcheck() int {
 	addr := os.Getenv("SR_ADDR")
 	if addr == "" {

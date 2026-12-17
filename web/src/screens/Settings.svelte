@@ -1,6 +1,7 @@
 <script>
   // Настройки: профиль, уведомления, оформление; для родителей — валюта и сводка; для админа — почта.
   import Icon from '../components/Icon.svelte'
+  import PasswordPair from '../components/PasswordPair.svelte'
   import Page from '../components/Page.svelte'
   import MobileShell from '../components/MobileShell.svelte'
   import { app, toast, setTheme, isParent, isAdmin, isChild, navigate, reloadCore } from '../lib/state.svelte.js'
@@ -11,6 +12,7 @@
   let name = $state(app.me.name)
   let notify = $state({ notify_push: app.me.notify_push, notify_email: app.me.notify_email, notify_digest: app.me.notify_digest })
   let pw = $state({ current: '', next: '' })
+  let pwOk = $state(false)
   let g = $state({ ...app.settings, low_average: short(app.settings.low_average), drop_threshold: short(app.settings.drop_threshold) })
   let smtp = $state(null)
   let smtpPass = $state('')
@@ -76,9 +78,9 @@
       <div class="z-card" style="display:flex;flex-direction:column;gap:16px">
         <span class="z-heading">Пароль</span>
         <div class="z-field"><label for="st-cp">Текущий пароль</label><input class="z-input" id="st-cp" type="password" autocomplete="current-password" bind:value={pw.current} /></div>
-        <div class="z-field"><label for="st-np">Новый пароль</label><input class="z-input" id="st-np" type="password" autocomplete="new-password" bind:value={pw.next} /><p class="z-caption">Не короче 10 символов.</p></div>
+        <PasswordPair id="st-np" label="Новый пароль" bind:password={pw.next} bind:ok={pwOk} />
         {@render errorOf('pw')}
-        <button class="z-btn z-btn--secondary" disabled={!pw.current || pw.next.length < 10} onclick={savePw}>Сменить пароль</button>
+        <button class="z-btn z-btn--secondary" disabled={!pw.current || !pwOk} onclick={savePw}>Сменить пароль</button>
       </div>
     {/if}
 

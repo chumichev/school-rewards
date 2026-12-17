@@ -1,0 +1,105 @@
+/* Зачётка — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-sunken: #eeebe3;
+  --line: #e3ded3;
+  --line-strong: #8c8577;
+  --ink: #1c2130;
+  --ink-muted: #585e6e;
+  --brand: #2450d6;
+  --brand-strong: #1a3da8;
+  --brand-soft: #e5ebfc;
+  --on-brand: #ffffff;
+  --coin: #f2b200;
+  --coin-soft: #fff2c4;
+  --coin-ink: #6e4b00;
+  --plus: #127541;
+  --plus-soft: #dcf2e4;
+  --minus: #b2302a;
+  --minus-soft: #fbe3e0;
+  --grade-5: #1f9d57;
+  --grade-4: #86b83a;
+  --grade-3: #f2b200;
+  --grade-2: #ec7a2a;
+  --grade-1: #c7362d;
+  --grade-5-soft: #d5efdd;
+  --grade-5-ink: #0c6332;
+  --grade-4-soft: #e5f1d2;
+  --grade-4-ink: #3b620c;
+  --grade-3-soft: #fdefc4;
+  --grade-3-ink: #6e4b00;
+  --grade-2-soft: #fde0cb;
+  --grade-2-ink: #8a3906;
+  --grade-1-soft: #f8d5d1;
+  --grade-1-ink: #97211a;
+  --focus: #2450d6;
+  --scrim: rgba(20,22,28,0.45);
+  --shadow-card: 0 1px 2px rgba(28,33,48,0.06), 0 2px 8px rgba(28,33,48,0.05);
+  --shadow-sheet: 0 -8px 32px rgba(28,33,48,0.16);
+}
+[data-theme="dark"] {
+  --bg: #14161c;
+  --surface: #1d2029;
+  --surface-sunken: #262a35;
+  --line: #323745;
+  --line-strong: #7a8194;
+  --ink: #eef0f5;
+  --ink-muted: #a7adbb;
+  --brand: #86a3ff;
+  --brand-strong: #a9bfff;
+  --brand-soft: #232c4a;
+  --on-brand: #0d1430;
+  --coin: #f2b200;
+  --coin-soft: #3a3216;
+  --coin-ink: #ffd766;
+  --plus: #6fd79b;
+  --plus-soft: #18392a;
+  --minus: #ff8f86;
+  --minus-soft: #41201e;
+  --grade-5: #3fbf75;
+  --grade-4: #9ccc55;
+  --grade-3: #e8b73a;
+  --grade-2: #f08c45;
+  --grade-1: #e5574d;
+  --grade-5-soft: #173b27;
+  --grade-5-ink: #86e3a9;
+  --grade-4-soft: #25361a;
+  --grade-4-ink: #b9e27e;
+  --grade-3-soft: #3a3216;
+  --grade-3-ink: #f3cd5c;
+  --grade-2-soft: #40271a;
+  --grade-2-ink: #ffb07a;
+  --grade-1-soft: #42201d;
+  --grade-1-ink: #ff9a92;
+  --focus: #86a3ff;
+  --scrim: rgba(0,0,0,0.6);
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-sheet: 0 -8px 32px rgba(0,0,0,0.5);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --tap-min: 44px;
+  --tap-kid: 56px;
+  --grade-tile: 60px;
+  --font-display: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Golos Text", "Segoe UI", system-ui, sans-serif;
+}
+.display-xl { font-family: var(--font-display); font-size: 48px; line-height: 52px; font-weight: 800; }
+.display-l { font-family: var(--font-display); font-size: 34px; line-height: 40px; font-weight: 800; }
+.title { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 800; }
+.grade { font-family: var(--font-display); font-size: 28px; line-height: 28px; font-weight: 800; }
+.heading { font-family: var(--font-sans); font-size: 17px; line-height: 24px; font-weight: 600; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.body-strong { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 600; }
+.caption { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
+.label { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; }

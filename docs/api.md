@@ -46,7 +46,7 @@
 | POST, PUT, DELETE | /api/years[/{id}] | родитель | Учебные годы |
 | POST | /api/years/{id}/periods | родитель | Четверть внутри года |
 | PUT, DELETE | /api/periods/{id} | родитель | Изменить, удалить четверть |
-| GET | /api/audit | родитель | Журнал: child_id, entity, actor_id, before_id, limit |
+| GET | /api/audit | родитель | Журнал: child_id, entity, entity_id, actor_id, before_id, limit |
 
 ### Оценки, выплаты, баланс
 

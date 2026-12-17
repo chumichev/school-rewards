@@ -65,6 +65,7 @@ func (a *App) audit(ctx context.Context, ex execer, actor *User, entity string, 
 type AuditFilter struct {
 	ChildID  int64
 	Entity   string
+	EntityID int64 // with Entity: the history of one record
 	ActorID  int64
 	BeforeID int64 // pagination: entries with id < BeforeID
 	Limit    int
@@ -85,6 +86,10 @@ func (a *App) AuditLog(ctx context.Context, u *User, f AuditFilter) ([]AuditEntr
 	if f.Entity != "" {
 		q += ` AND l.entity = ?`
 		args = append(args, f.Entity)
+	}
+	if f.EntityID > 0 {
+		q += ` AND l.entity_id = ?`
+		args = append(args, f.EntityID)
 	}
 	if f.ActorID > 0 {
 		q += ` AND l.actor_id = ?`

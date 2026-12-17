@@ -218,7 +218,7 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request, u *app.User
 	q := r.URL.Query()
 	num := func(k string) int64 { n, _ := strconv.ParseInt(q.Get(k), 10, 64); return n }
 	list, err := s.App.AuditLog(r.Context(), u, app.AuditFilter{
-		ChildID: num("child_id"), Entity: q.Get("entity"), ActorID: num("actor_id"), BeforeID: num("before_id"), Limit: int(num("limit")),
+		ChildID: num("child_id"), Entity: q.Get("entity"), EntityID: num("entity_id"), ActorID: num("actor_id"), BeforeID: num("before_id"), Limit: int(num("limit")),
 	})
 	if err != nil {
 		fail(w, r, err)

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/chumichev/school-rewards/internal/app"
@@ -59,8 +60,8 @@ func TestBackupAndRestore(t *testing.T) {
 	if r.Status != 400 {
 		t.Fatalf("wrong passphrase accepted: %d %s", r.Status, r.Body)
 	}
-	restarted := false
-	e.app.Restart = func() { restarted = true }
+	var restarted atomic.Bool
+	e.app.Restart = func() { restarted.Store(true) }
 	if r := uploadRestore(t, f.admin, archive, "family-backup-pass"); r.Status != 202 {
 		t.Fatalf("restore: %d %s", r.Status, r.Body)
 	}
@@ -78,7 +79,7 @@ func TestBackupAndRestore(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("restored db has %d grades, want 1", n)
 	}
-	_ = restarted // restart runs asynchronously after the reply
+	_ = restarted.Load() // restart runs asynchronously after the reply
 }
 
 func TestBackupFailureAlertsAdmin(t *testing.T) {

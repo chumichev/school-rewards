@@ -1,8 +1,10 @@
 <script>
+  import PasswordPair from '../components/PasswordPair.svelte'
   import { api } from '../lib/api.js'
   import { navigate } from '../lib/state.svelte.js'
   let { token } = $props()
   let password = $state('')
+  let pwOk = $state(false)
   let error = $state('')
   let done = $state(false)
   async function submit(e) {
@@ -21,8 +23,8 @@
     <div class="z-notice z-notice--info"><span>Пароль изменён. Войдите с новым паролем.</span></div>
     <button type="button" class="z-btn z-btn--primary z-btn--block" onclick={() => navigate('/login', true)}>Ко входу</button>
   {:else}
-    <div class="z-card"><div class="z-field"><label for="pw">Придумайте пароль</label><input class="z-input" id="pw" type="password" autocomplete="new-password" minlength="10" bind:value={password} required /><p class="z-caption">Не короче 10 символов.</p></div></div>
+    <div class="z-card" style="display:flex;flex-direction:column;gap:16px"><PasswordPair bind:password bind:ok={pwOk} /></div>
     {#if error}<div class="z-notice z-notice--error"><span>{error}</span></div>{/if}
-    <button class="z-btn z-btn--primary z-btn--block">Сохранить пароль</button>
+    <button class="z-btn z-btn--primary z-btn--block" disabled={!pwOk}>Сохранить пароль</button>
   {/if}
 </form>

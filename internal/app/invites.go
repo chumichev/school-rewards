@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -307,17 +308,11 @@ func (a *App) SendPasswordReset(ctx context.Context, actor *User, userID int64, 
 	if err != nil {
 		return nil, err
 	}
-	tok, hash, err := randomToken()
+	link, err := a.newResetLink(ctx, actor, u, baseURL)
 	if err != nil {
 		return nil, err
 	}
-	now := a.Clock.Now().UTC()
-	if _, err := a.DB.ExecContext(ctx, `INSERT INTO password_resets(token_hash, user_id, created_at, expires_at) VALUES (?,?,?,?)`,
-		hash, u.ID, now.Format(time.RFC3339), now.Add(ResetTTL).Format(time.RFC3339)); err != nil {
-		return nil, err
-	}
-	a.audit(ctx, a.DB, actor, "user", u.ID, "update", 0, nil, map[string]any{"password_reset_sent": true})
-	r := &ResetResult{Link: baseURL + "/reset/" + tok}
+	r := &ResetResult{Link: link}
 	if u.Email != nil && a.MailConfigured(ctx) {
 		text := fmt.Sprintf("Здравствуйте, %s!\n\nЧтобы задать новый пароль, откройте ссылку:\n%s\n\nСсылка действует 24 часа и сработает один раз. Если вы не просили сброс, просто проигнорируйте письмо.\n", u.Name, r.Link)
 		if err := a.SendMail(ctx, *u.Email, "Сброс пароля", text); err != nil {
@@ -327,6 +322,69 @@ func (a *App) SendPasswordReset(ctx context.Context, actor *User, userID int64, 
 		}
 	}
 	return r, nil
+}
+
+// newResetLink stores a one-time reset token for u and returns the link to it.
+func (a *App) newResetLink(ctx context.Context, actor, u *User, baseURL string) (string, error) {
+	tok, hash, err := randomToken()
+	if err != nil {
+		return "", err
+	}
+	now := a.Clock.Now().UTC()
+	if _, err := a.DB.ExecContext(ctx, `INSERT INTO password_resets(token_hash, user_id, created_at, expires_at) VALUES (?,?,?,?)`,
+		hash, u.ID, now.Format(time.RFC3339), now.Add(ResetTTL).Format(time.RFC3339)); err != nil {
+		return "", err
+	}
+	a.audit(ctx, a.DB, actor, "user", u.ID, "update", 0, nil, map[string]any{"password_reset_sent": true})
+	return baseURL + "/reset/" + tok, nil
+}
+
+// AdultAccount is a password account as listed by the reset-password command.
+type AdultAccount struct {
+	Email    string
+	Name     string
+	Role     string
+	Disabled bool
+}
+
+// AdultAccounts lists accounts that sign in with e-mail and password.
+func (a *App) AdultAccounts(ctx context.Context) ([]AdultAccount, error) {
+	rows, err := a.DB.QueryContext(ctx, `SELECT email, name, role, disabled FROM users WHERE email IS NOT NULL AND role<>'child' ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AdultAccount
+	for rows.Next() {
+		var x AdultAccount
+		if err := rows.Scan(&x.Email, &x.Name, &x.Role, &x.Disabled); err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// EmergencyResetLink issues a one-time reset link for the account with this
+// e-mail without an acting admin. It backs the server-side reset-password
+// command for when the only admin has lost their password.
+func (a *App) EmergencyResetLink(ctx context.Context, email, baseURL string) (string, error) {
+	var id int64
+	err := a.DB.QueryRowContext(ctx, `SELECT id FROM users WHERE email=? COLLATE NOCASE AND role<>'child'`, strings.TrimSpace(email)).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", NotFound("user_not_found", "Пользователь с такой почтой не найден")
+	}
+	if err != nil {
+		return "", err
+	}
+	u, err := a.userByID(ctx, a.DB, id)
+	if err != nil {
+		return "", err
+	}
+	if u.Disabled {
+		return "", Conflict("user_disabled", "Учётная запись отключена")
+	}
+	return a.newResetLink(ctx, nil, u, baseURL)
 }
 
 func (a *App) ResetPassword(ctx context.Context, tok, password, userAgent string) (*User, *Session, error) {

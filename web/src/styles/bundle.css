@@ -118,6 +118,8 @@
 .z-input{box-sizing:border-box;width:100%;min-height:48px;padding:0 var(--space-3);border-radius:var(--radius-sm);border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans)}
 .z-input:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:var(--focus)}
 .z-field .z-caption{margin:0}
+.z-input[aria-invalid="true"]{border-color:var(--minus)}
+.z-caption--error{color:var(--minus)}
 
 /* Kid */
 .z-kid{font-size:18px}

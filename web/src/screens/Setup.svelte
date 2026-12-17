@@ -1,6 +1,7 @@
 <script>
   // Мастер первого запуска: администратор → валюта → дети → предметы.
   import Icon from '../components/Icon.svelte'
+  import PasswordPair from '../components/PasswordPair.svelte'
   import { api } from '../lib/api.js'
   import { app, signedIn, navigate } from '../lib/state.svelte.js'
   import { longDate } from '../lib/format.js'
@@ -13,12 +14,13 @@
   const PRESET = ['Математика', 'Русский язык', 'Литературное чтение', 'Английский язык', 'Окружающий мир', 'ИЗО', 'Музыка', 'Физкультура', 'Технология', 'История', 'Биология', 'География', 'Физика', 'Химия', 'Информатика', 'Литература', 'Алгебра', 'Геометрия']
   let picked = $state(['Математика', 'Русский язык', 'Литературное чтение', 'Английский язык', 'Окружающий мир'])
   let extra = $state('')
+  let pwOk = $state(false)
   let error = $state('')
   let busy = $state(false)
   const STEPS = ['Вы', 'Валюта', 'Дети', 'Предметы']
 
   const valid = $derived([
-    admin.name.trim() && /.+@.+/.test(admin.email) && admin.password.length >= 10,
+    admin.name.trim() && /.+@.+/.test(admin.email) && pwOk,
     (currency !== 'custom' || customCur.trim()) ,
     kids.every((k) => !k.name.trim() || (k.login.trim() && /^\d{4,8}$/.test(k.pin))),
     picked.length > 0,
@@ -61,7 +63,7 @@
     <div class="z-card" style="display:flex;flex-direction:column;gap:16px">
       <div class="z-field"><label for="an">Как вас называть</label><input class="z-input" id="an" bind:value={admin.name} placeholder="Например: Павел" /></div>
       <div class="z-field"><label for="ae">Email</label><input class="z-input" id="ae" type="email" autocomplete="username" bind:value={admin.email} /></div>
-      <div class="z-field"><label for="ap">Пароль</label><input class="z-input" id="ap" type="password" autocomplete="new-password" bind:value={admin.password} /><p class="z-caption">Не короче 10 символов.</p></div>
+      <PasswordPair id="ap" label="Пароль" bind:password={admin.password} bind:ok={pwOk} />
     </div>
   {:else if step === 1}
     <p class="body" style="color:var(--ink-muted)">Валюта видна рядом со всеми суммами. Её можно поменять позже в настройках.</p>

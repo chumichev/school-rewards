@@ -4,8 +4,9 @@
   let { password = $bindable(''), ok = $bindable(false), id = 'pw', label = 'Придумайте пароль', min = 10 } = $props()
   let confirm = $state('')
   let left = $state(false)
-  // Пока повтор — начало пароля, человек ещё печатает: не ругаемся до ухода из поля.
-  const mismatch = $derived(confirm.length > 0 && confirm !== password && (left || !password.startsWith(confirm)))
+  // Пока человек печатает повтор, не ругаемся: ошибка — после ухода из поля
+  // или когда повтор уже не короче пароля. До этого просто неактивна кнопка.
+  const mismatch = $derived(confirm.length > 0 && confirm !== password && (left || confirm.length >= password.length))
   $effect(() => { ok = password.length >= min && confirm === password })
   $effect(() => { if (password === '') { confirm = ''; left = false } })
 </script>

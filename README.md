@@ -70,3 +70,7 @@ make run    # сборка интерфейса и сервера, запуск 
 «Зачётка» (`web/src/styles/tokens.css`, `bundle.css`), правки делаются только через её токены и классы `z-*`.
 
 API описан в [docs/api.md](docs/api.md).
+
+## Лицензия
+
+[MIT](LICENSE)

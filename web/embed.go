@@ -1,5 +1,5 @@
 // Package web embeds the built SPA (web/dist). The Svelte app is built into dist
-// before `go build`; a placeholder page ships until the UI lands.
+// before `go build` (`make build` or the Dockerfile does it); until then only .gitkeep is embedded.
 package web
 
 import (

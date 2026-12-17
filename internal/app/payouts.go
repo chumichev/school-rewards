@@ -13,6 +13,7 @@ type Payout struct {
 	Amount        int64  `json:"amount"`
 	PayoutDate    string `json:"payout_date"`
 	YearID        int64  `json:"academic_year_id"`
+	Method        string `json:"method"`
 	Comment       string `json:"comment"`
 	EnteredOn     string `json:"entered_on"`
 	EditableUntil string `json:"editable_until"`
@@ -26,6 +27,7 @@ type PayoutInput struct {
 	Amount     int64  `json:"amount"`
 	PayoutDate string `json:"payout_date"`      // "" = today
 	YearID     int64  `json:"academic_year_id"` // 0 = year of the date, or the last ended one
+	Method     string `json:"method"`           // card | cash | other; "" = card
 	Comment    string `json:"comment"`
 }
 
@@ -61,6 +63,13 @@ func (a *App) validatePayout(ctx context.Context, ex execer, in *PayoutInput) er
 	if in.PayoutDate > today {
 		return Invalid("future_date", "Дата выплаты не может быть позже сегодняшней")
 	}
+	switch in.Method {
+	case "":
+		in.Method = "card"
+	case "card", "cash", "other":
+	default:
+		return Invalid("bad_method", "Способ выплаты: card, cash или other")
+	}
 	in.Comment = strings.TrimSpace(in.Comment)
 	if len([]rune(in.Comment)) > 500 {
 		return Invalid("bad_comment", "Комментарий — до 500 символов")
@@ -84,11 +93,11 @@ func (a *App) validatePayout(ctx context.Context, ex execer, in *PayoutInput) er
 	return nil
 }
 
-const payoutSelect = `SELECT id, child_id, amount, payout_date, academic_year_id, COALESCE(comment,''), entered_on, created_by, created_at FROM payouts`
+const payoutSelect = `SELECT id, child_id, amount, payout_date, academic_year_id, method, COALESCE(comment,''), entered_on, created_by, created_at FROM payouts`
 
 func (a *App) scanPayout(sc interface{ Scan(...any) error }) (*Payout, error) {
 	p := &Payout{}
-	if err := sc.Scan(&p.ID, &p.ChildID, &p.Amount, &p.PayoutDate, &p.YearID, &p.Comment, &p.EnteredOn, &p.CreatedBy, &p.CreatedAt); err != nil {
+	if err := sc.Scan(&p.ID, &p.ChildID, &p.Amount, &p.PayoutDate, &p.YearID, &p.Method, &p.Comment, &p.EnteredOn, &p.CreatedBy, &p.CreatedAt); err != nil {
 		return nil, err
 	}
 	p.EditableUntil = editableUntil(p.EnteredOn)
@@ -105,7 +114,7 @@ func (a *App) payoutByID(ctx context.Context, ex execer, id int64) (*Payout, err
 }
 
 func payoutAuditView(p *Payout) map[string]any {
-	return map[string]any{"amount": p.Amount, "payout_date": p.PayoutDate, "academic_year_id": p.YearID, "comment": p.Comment}
+	return map[string]any{"amount": p.Amount, "payout_date": p.PayoutDate, "academic_year_id": p.YearID, "method": p.Method, "comment": p.Comment}
 }
 
 // CreatePayout records a real transfer to the child. Only parents and admins; advances
@@ -120,8 +129,8 @@ func (a *App) CreatePayout(ctx context.Context, actor *User, in PayoutInput) (*P
 			return err
 		}
 		now := a.now()
-		res, err := tx.ExecContext(ctx, `INSERT INTO payouts(child_id, amount, payout_date, academic_year_id, comment, entered_on, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			in.ChildID, in.Amount, in.PayoutDate, in.YearID, nullStr(in.Comment), a.Clock.Today(), actor.ID, now, now)
+		res, err := tx.ExecContext(ctx, `INSERT INTO payouts(child_id, amount, payout_date, academic_year_id, method, comment, entered_on, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+			in.ChildID, in.Amount, in.PayoutDate, in.YearID, in.Method, nullStr(in.Comment), a.Clock.Today(), actor.ID, now, now)
 		if err != nil {
 			return err
 		}
@@ -154,8 +163,8 @@ func (a *App) UpdatePayout(ctx context.Context, actor *User, id int64, in Payout
 		if err := a.validatePayout(ctx, tx, &in); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE payouts SET amount=?, payout_date=?, academic_year_id=?, comment=?, updated_at=? WHERE id=?`,
-			in.Amount, in.PayoutDate, in.YearID, nullStr(in.Comment), a.now(), id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE payouts SET amount=?, payout_date=?, academic_year_id=?, method=?, comment=?, updated_at=? WHERE id=?`,
+			in.Amount, in.PayoutDate, in.YearID, in.Method, nullStr(in.Comment), a.now(), id); err != nil {
 			return err
 		}
 		after, err := a.payoutByID(ctx, tx, id)

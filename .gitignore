@@ -5,3 +5,6 @@
 *.db-shm
 .env
 node_modules/
+# сборка интерфейса (web/dist/.gitkeep нужен для go:embed до первой сборки)
+/web/dist/*
+!/web/dist/.gitkeep

@@ -166,7 +166,7 @@
                 <div class="z-row__main"><span class="z-row__title">{title(it)}</span><span class="z-caption">{sub(it)}</span></div>
                 <div class="z-row__end">
                   {#if it.kind === 'grade'}<Amount n={it.g.amount} />{:else}<Amount n={-it.p.amount} neutral />{/if}
-                  {#if locked(it)}<span class="z-lock"><Icon name="lock" size={18} label="Правки закрыты" /></span>{/if}
+                  {#if locked(it)}<span class="z-lock"><Icon name="lock" size={18} label="Правки закрыты" /></span>{:else}<Icon name="chevron-right" size={18} style="color:var(--ink-muted)" />{/if}
                 </div>
               </button>
             {/each}

@@ -7,7 +7,7 @@
   import BalanceChart from '../components/BalanceChart.svelte'
   import MobileShell from '../components/MobileShell.svelte'
   import DesktopShell from '../components/DesktopShell.svelte'
-  import { app, today, year, subject, workType, money } from '../lib/state.svelte.js'
+  import { app, today, year, isArchive, subject, workType, money } from '../lib/state.svelte.js'
   import { get, qs } from '../lib/api.js'
   import { loadGrades, average, weekStart } from '../lib/data.js'
   import { dec, delta, addDays, signed, plural, yearShort } from '../lib/format.js'
@@ -26,6 +26,11 @@
   const period = $derived(periods.find((p) => p.start_date <= anchor && anchor <= p.end_date) || [...periods].reverse().find((p) => p.start_date <= anchor) || null)
   const prevPeriod = $derived(period ? periods.filter((p) => p.end_date < period.start_date).sort((a, b) => (a.start_date < b.start_date ? 1 : -1))[0] : null)
 
+  // В архиве по умолчанию смотрим год целиком; без четвертей «Четверть» недоступна.
+  let lastYear = null
+  $effect(() => { const yid = app.yearId; if (yid !== lastYear) { lastYear = yid; kind = isArchive() ? 'year' : sessionStorage.getItem('an-kind') || 'quarter' } })
+  $effect(() => { if (kind === 'quarter' && y && !periods.length) kind = 'year' })
+
   const range = $derived.by(() => {
     if (!y) return null
     if (kind === 'week') { const f = weekStart(anchor); return { from: f, to: addDays(f, 6), prevFrom: addDays(f, -7), prevTo: addDays(f, -1), label: 'неделю', prevLabel: 'к прошлой неделе' } }
@@ -43,7 +48,7 @@
     void app.version
     const c = app.childId, yid = app.yearId, r = range
     if (!c || !yid || !r) return
-    sessionStorage.setItem('an-kind', kind)
+    if (!isArchive()) sessionStorage.setItem('an-kind', kind)
     get(`/api/children/${c}/analytics/summary` + qs({ year_id: yid, from: r.year ? '' : r.from, to: r.year ? '' : r.to })).then((s) => (summary = s.summary))
     get(`/api/children/${c}/analytics/forecast` + qs({ year_id: yid, period_id: period?.id })).then((f) => (forecast = f)).catch(() => (forecast = null))
     get(`/api/children/${c}/analytics/balance` + qs({ year_id: yid })).then((b) => (balancePts = b.points)).catch(() => (balancePts = []))
@@ -138,7 +143,7 @@
             <tr>
               <td style="font-weight:500">{s.name}</td>
               <td class="num">{s.count}</td>
-              <td class="num"><span class="z-avg" style="font-size:20px;color:{s.average < low ? 'var(--minus)' : 'var(--ink)'}">{dec(s.average)}</span></td>
+              <td class="num"><span class="z-avg" style="font-size:20px">{dec(s.average)}</span></td>
               {#if compare}<td class="num">{dec(s.prev)}</td>{/if}
               <td>{@render trend(s.trend)}</td>
               <td style="width:22%"><Dist d={s.distribution} /></td>

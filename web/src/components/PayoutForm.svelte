@@ -68,7 +68,7 @@
 
 <div class="z-field">
   <label for="po-sum">Сумма</label>
-  <input class="z-input z-num" id="po-sum" inputmode="numeric" autocomplete="off" placeholder="0" bind:value={amountText} onkeydown={key} style="font:800 {desk ? '26px/34px' : '28px/36px'} var(--font-display);min-height:{desk ? 56 : 60}px" />
+  <input class="z-input z-num" id="po-sum" inputmode="numeric" autocomplete="off" bind:value={amountText} onkeydown={key} style="font:800 {desk ? '26px/34px' : '28px/36px'} var(--font-display);min-height:{desk ? 56 : 60}px" />
 </div>
 {#if remaining != null}
   <div class="z-chips">

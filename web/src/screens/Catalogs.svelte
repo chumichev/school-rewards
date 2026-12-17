@@ -11,12 +11,21 @@
   import ScaleEditor from '../components/ScaleEditor.svelte'
   import { app, route, navigate, today, subjectMark, toast, reloadCatalog, isParent } from '../lib/state.svelte.js'
   import { del } from '../lib/api.js'
+  import { loadGrades } from '../lib/data.js'
   import { coef as fmtCoef, short, fullDate, longDate, addDays, signed } from '../lib/format.js'
 
   const tab = $derived(route.query.get('tab') || 'subjects')
   let editing = $state(null) // { kind, item } | { kind: 'scale' }
   let showArchived = $state(false)
   $effect(() => { void tab; editing = null })
+  // Сколько оценок по предмету у выбранного ребёнка за выбранный год — видно, что предмет используется.
+  let counts = $state({})
+  $effect(() => {
+    void app.version
+    const c = app.childId, y = app.yearId
+    if (!c || !y) return
+    loadGrades(c, y).then((gs) => { const m = {}; for (const g of gs) m[g.subject_id] = (m[g.subject_id] || 0) + 1; counts = m }).catch(() => (counts = {}))
+  })
 
   const subjects = $derived([...app.catalog.subjects].filter((s) => showArchived || !s.archived).sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'ru')))
   const workTypes = $derived([...app.catalog.work_types].filter((s) => showArchived || !s.archived).sort((a, b) => a.sort_order - b.sort_order))
@@ -84,8 +93,8 @@
         </div>
         {#if tab === 'subjects'}
           <table class="z-table">
-            <thead><tr><th></th><th>Предмет</th><th class="num">Вес</th><th>Вес действует с</th><th></th></tr></thead>
-            <tbody>{#each subjects as s (s.id)}<tr class="is-click {editing?.item?.id === s.id && editing.kind === 'subject' ? 'is-selected' : ''}" onclick={() => (editing = { kind: 'subject', item: s })}><td style="width:48px"><span class="z-subject__mark">{subjectMark(s.id)}</span></td><td style="font-weight:500">{s.name}{#if s.archived}<span class="z-caption"> · скрыт</span>{/if}</td><td class="num">{fmtCoef(s.weight)}</td><td>{since(s)}</td><td style="width:32px"><Icon name="chevron-right" size={18} style="color:var(--ink-muted)" /></td></tr>{/each}</tbody>
+            <thead><tr><th></th><th>Предмет</th><th class="num">Вес</th><th>Вес действует с</th><th class="num">Оценок</th><th></th></tr></thead>
+            <tbody>{#each subjects as s (s.id)}<tr class="is-click {editing?.item?.id === s.id && editing.kind === 'subject' ? 'is-selected' : ''}" onclick={() => (editing = { kind: 'subject', item: s })}><td style="width:48px"><span class="z-subject__mark">{subjectMark(s.id)}</span></td><td style="font-weight:500">{s.name}{#if s.archived}<span class="z-caption"> · скрыт</span>{/if}</td><td class="num">{fmtCoef(s.weight)}</td><td>{since(s)}</td><td class="num">{counts[s.id] || '—'}</td><td style="width:32px"><Icon name="chevron-right" size={18} style="color:var(--ink-muted)" /></td></tr>{/each}</tbody>
           </table>
         {:else if tab === 'work-types'}
           <table class="z-table">

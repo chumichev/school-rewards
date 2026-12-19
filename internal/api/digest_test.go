@@ -84,7 +84,7 @@ func TestDigestSchedule(t *testing.T) {
 	e.app.Notifier = fp
 	f := e.family(t)
 	ctx := context.Background()
-	e.app.DigestIfDue(ctx) // first call only records the start (Wed 12:00)
+	e.app.DigestIfDue(ctx)                                // first call only records the start (Wed 12:00)
 	e.advance(4*24*time.Hour + 6*time.Hour - time.Minute) // Sun 17:59
 	e.app.DigestIfDue(ctx)
 	if len(fp.sent[f.child]) != 0 {

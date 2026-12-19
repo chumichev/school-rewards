@@ -36,4 +36,4 @@
   let { name, size = 20, style = '', label = '' } = $props()
 </script>
 
-<svg class="z-icon" viewBox="0 0 24 24" style="width:{size}px;height:{size}px;{style}" aria-hidden={label ? undefined : 'true'} aria-label={label || undefined} role={label ? 'img' : undefined}>{@html P[name] || ''}</svg>
+<svg class="z-icon" viewBox="0 0 24 24" style="{size ? `width:${size}px;height:${size}px;` : ''}{style}" aria-hidden={label ? undefined : 'true'} aria-label={label || undefined} role={label ? 'img' : undefined}>{@html P[name] || ''}</svg>

@@ -8,6 +8,7 @@
   import { app, today, year, toast, bump, isParent, isArchive, workType, subjectMark } from '../lib/state.svelte.js'
   import { get, post, del } from '../lib/api.js'
   import { loadGrades, weekStart } from '../lib/data.js'
+  import { PASS, FAIL, gradeWord } from '../lib/grades.js'
   import { addDays, weekday, parse, coef as fmtCoef, short, signed, longDate } from '../lib/format.js'
 
   const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
@@ -72,7 +73,7 @@
     try {
       const g = await post('/api/grades', { child_id: app.childId, subject_id: s.id, work_type_id: workTypeId, value, school_coef: schoolCoef, grade_date: d })
       grades = [...grades, g]
-      toast(`${s.name}, ${weekday(d)} ${parse(d).getUTCDate()}: ${value} → ${signed(g.amount)} ${app.settings.currency}`, async () => { await del(`/api/grades/${g.id}`); grades = grades.filter((x) => x.id !== g.id); bump() })
+      toast(`${s.name}, ${weekday(d)} ${parse(d).getUTCDate()}: ${gradeWord(value, true)} → ${signed(g.amount)} ${app.settings.currency}`, async () => { await del(`/api/grades/${g.id}`); grades = grades.filter((x) => x.id !== g.id); bump() })
     } catch (e) {
       toast(e.message)
     } finally {
@@ -101,7 +102,8 @@
     }
     const tag = e.target?.tagName
     if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return
-    const digit = /^Digit([1-5])$/.exec(e.code)
+    const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code)
+    const pf = e.code === 'KeyP' || e.code === 'Equal' || e.code === 'NumpadAdd' ? PASS : e.code === 'KeyY' || e.code === 'Minus' || e.code === 'NumpadSubtract' ? FAIL : null
     if (e.key === 'ArrowLeft') move(0, -1)
     else if (e.key === 'ArrowRight') move(0, 1)
     else if (e.key === 'ArrowUp') move(-1, 0)
@@ -111,7 +113,8 @@
     else if (digit && editable) {
       if (e.shiftKey) { pending = { value: +digit[1] }; pendWT = defaultWT; pendCoef = 1 }
       else add(+digit[1])
-    } else if (e.key === 'Backspace' && editable) removeLast()
+    } else if (pf != null && editable) add(pf)
+    else if (e.key === 'Backspace' && editable) removeLast()
     else return
     e.preventDefault()
   }
@@ -172,7 +175,7 @@
         <div style="display:flex;align-items:center;gap:12px"><GradeChip value={pending.value} /><span class="z-heading" style="flex:1">{subjects[active.r]?.name}, {weekday(days[active.c])} {parse(days[active.c]).getUTCDate()}: выберите тип работы</span></div>
         <div class="z-chips">{#each app.catalog.work_types.filter((w) => !w.archived) as w (w.id)}<button class="z-chip" style="min-height:36px" aria-pressed={pendWT === w.id} onclick={() => (pendWT = w.id)}>{w.name}{#if w.coef !== 1}<small>{fmtCoef(w.coef)}</small>{/if}</button>{/each}</div>
         <div class="z-chips"><span class="z-label" style="align-self:center;margin-right:8px">Коэф. учителя</span>{#each [1, 1.5, 2] as c}<button class="z-chip" style="min-height:36px" aria-pressed={pendCoef === c} onclick={() => (pendCoef = c)}>{fmtCoef(c)}</button>{/each}</div>
-        <div style="display:flex;gap:8px"><button class="z-btn z-btn--primary" onclick={confirmPending}>Поставить {pending.value}</button><button class="z-btn z-btn--ghost" onclick={() => (pending = null)}>Отмена</button></div>
+        <div style="display:flex;gap:8px"><button class="z-btn z-btn--primary" onclick={confirmPending}>Поставить {gradeWord(pending.value, true)}</button><button class="z-btn z-btn--ghost" onclick={() => (pending = null)}>Отмена</button></div>
       </div>
     {/if}
     <div class="z-notice z-notice--info"><Icon name="info" /><span>Суммы считаются по шкале и весам, которые действовали в эти даты. Оценки, внесённые больше 14 дней назад, в таблице закрыты.</span></div>

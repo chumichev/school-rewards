@@ -6,8 +6,9 @@
   let { onclose } = $props()
 
   const parent = isParent()
-  // Строка клавиш: токены через пробел; «+», «/», «–» — разделители, остальное — клавиши.
-  const SEP = new Set(['+', '/', '–'])
+  // Строка клавиш: токены через пробел; «+», «/», «–», «или» — разделители, остальное — клавиши.
+  // Клавиша «+» пишется как «k:+».
+  const SEP = new Set(['+', '/', '–', 'или'])
   const groups = [
     {
       title: 'Везде',
@@ -26,6 +27,8 @@
       title: 'Новая оценка и выплата',
       rows: [
         { keys: '1 – 5', text: 'Выбрать оценку' },
+        { keys: 'З или k:+', text: 'Зачёт' },
+        { keys: 'Н или k:−', text: 'Не зачёт' },
         { keys: 'Enter', text: 'Сохранить' },
       ],
     },
@@ -35,6 +38,8 @@
         { keys: '← → ↑ ↓', text: 'Перейти по клеткам' },
         { keys: '1 – 5', text: 'Поставить оценку за текущую работу' },
         { keys: 'Shift + 1–5', text: 'Поставить с выбором типа работы' },
+        { keys: 'З или k:+', text: 'Поставить зачёт' },
+        { keys: 'Н или k:−', text: 'Поставить не зачёт' },
         { keys: 'Enter', text: 'Подтвердить тип работы' },
         { keys: 'Backspace', text: 'Убрать последнюю оценку в клетке' },
         { keys: 'PgUp / PgDn', text: 'Соседняя неделя' },
@@ -65,7 +70,7 @@
           {#each g.rows as r (r.text)}
             <div class="kbd-row">
               <span class="kbd-keys">
-                {#each r.keys.split(' ') as t, i (i)}{#if SEP.has(t)}<span class="kbd-sep">{t}</span>{:else}<Kbd>{t}</Kbd>{/if}{/each}
+                {#each r.keys.split(' ') as t, i (i)}{#if SEP.has(t)}<span class="kbd-sep">{t}</span>{:else}<Kbd>{t.startsWith('k:') ? t.slice(2) : t}</Kbd>{/if}{/each}
               </span>
               <span>{r.text}</span>
             </div>

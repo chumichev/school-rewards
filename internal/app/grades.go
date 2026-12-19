@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"github.com/chumichev/school-rewards/internal/analytics"
 	"strconv"
 	"strings"
 
@@ -67,8 +68,8 @@ type resolved struct {
 }
 
 func (a *App) resolveGrade(ctx context.Context, ex execer, in GradeInput, allowArchived bool) (*resolved, error) {
-	if in.Value < 1 || in.Value > 5 {
-		return nil, Invalid("bad_value", "Оценка — целое число от 1 до 5")
+	if !analytics.ValidValue(in.Value) {
+		return nil, Invalid("bad_value", "Оценка — от 1 до 5, «зачёт» или «не зачёт»")
 	}
 	coef := 1.0
 	if in.SchoolCoef != nil {
@@ -367,7 +368,7 @@ func (a *App) ListGrades(ctx context.Context, viewer *User, f GradeFilter) (*Gra
 		where += ` AND g.work_type_id=?`
 		args = append(args, f.WorkTypeID)
 	}
-	if f.Value > 0 {
+	if f.Value != 0 {
 		where += ` AND g.value=?`
 		args = append(args, f.Value)
 	}

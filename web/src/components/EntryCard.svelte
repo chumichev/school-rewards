@@ -1,4 +1,5 @@
 <script>
+  import { isPassFail, gradeWord } from '../lib/grades.js'
   // Карточка записи: раскладка суммы, окно правки, журнал. Правка — тем же GradeForm.
   import Icon from './Icon.svelte'
   import GradeChip from './GradeChip.svelte'
@@ -34,7 +35,7 @@
     if (e.action === 'create') return `${who} добавил запись`
     if (e.action === 'delete') return `${who} удалил запись`
     const bf = e.before || {}, af = e.after || {}
-    if (bf.value !== af.value) return `${who} изменил оценку ${bf.value} → ${af.value}`
+    if (bf.value !== af.value) return `${who} изменил оценку ${gradeWord(bf.value, true)} → ${gradeWord(af.value, true)}`
     return `${who} изменил запись`
   }
 
@@ -59,10 +60,10 @@
 {:else}
   <div style="display:flex;align-items:center;gap:12px">
     <GradeChip value={g.value} size="lg" />
-    <div style="flex:1;display:flex;flex-direction:column;min-width:0"><span style="font:600 16px/22px var(--font-sans)">{g.work_type_name}</span><span class="z-caption">{entered(g)}</span></div>
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0"><span style="font:600 16px/22px var(--font-sans)">{isPassFail(g.value) ? gradeWord(g.value) + ' · ' + g.work_type_name.toLowerCase() : g.work_type_name}</span><span class="z-caption">{entered(g)}</span></div>
   </div>
   <div class="breakdown">
-    <div><span>База за «{g.value}»</span><span class="z-num">{b.base}</span></div>
+    <div><span>База за «{gradeWord(g.value, true)}»</span><span class="z-num">{b.base}</span></div>
     <div><span>Вес предмета</span><span class="z-num">×{short(b.subject_weight)}</span></div>
     <div><span>{g.work_type_name}</span><span class="z-num">×{short(b.work_type_coef)}</span></div>
     <div><span>Коэффициент учителя</span><span class="z-num">×{short(b.school_coef)}</span></div>

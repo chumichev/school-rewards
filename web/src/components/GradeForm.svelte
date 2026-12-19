@@ -5,6 +5,8 @@
   import { subjectMark } from '../lib/state.svelte.js'
   import { post, put, del, get } from '../lib/api.js'
   import { compute, breakdownParts } from '../lib/money.js'
+  import { MARKS, PASS, FAIL, gradeFromKey, gradeWord, isPassFail } from '../lib/grades.js'
+  import Icon from './Icon.svelte'
   import { addDays, short, coef as fmtCoef, signed, dayMonth, parseCoef } from '../lib/format.js'
 
   let { grade = null, childId, onsaved = () => {}, preset = {} } = $props()
@@ -58,12 +60,12 @@
   const coefNum = $derived(customCoef ? parseCoef(coefText) : schoolCoef)
   const coefOK = $derived(Number.isFinite(coefNum) && coefNum > 0 && coefNum <= 1000)
   const amt = (v) => (subjectId && coefOK ? compute(v, subjectId, workTypeId, coefNum, date) : null)
-  const total = $derived(value ? amt(value) : null)
+  const total = $derived(value != null ? amt(value) : null)
 
   const formula = $derived.by(() => {
-    if (!value || !subjectId || !coefOK) return value ? 'Выберите предмет' : 'Выберите оценку'
+    if (value == null || !subjectId || !coefOK) return value != null ? 'Выберите предмет' : 'Выберите оценку'
     const p = breakdownParts(value, subjectId, workTypeId, coefNum, date)
-    const parts = [String(p.base)]
+    const parts = [(isPassFail(value) ? gradeWord(value, true) + ' ' : '') + String(p.base).replace('-', '−')]
     if (p.weight !== 1) parts.push('вес ' + short(p.weight))
     if (p.wt !== 1) parts.push('работа ' + short(p.wt))
     if (coefNum !== 1) parts.push('учитель ' + short(coefNum))
@@ -72,7 +74,7 @@
   })
 
   const dateLabel = $derived(date === t ? 'Сегодня' : date === yest ? 'Вчера' : dayMonth(date))
-  const canSave = $derived(!!subjectId && !!value && coefOK && !saving && date <= t)
+  const canSave = $derived(!!subjectId && value != null && coefOK && !saving && date <= t)
 
   function setDate(kind) {
     if (kind === 'today') { date = t; pickDate = false }
@@ -110,7 +112,8 @@
     if (!desk) return
     const tag = e.target?.tagName
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return
-    if (e.key >= '1' && e.key <= '5') { value = +e.key; e.preventDefault() }
+    const v = gradeFromKey(e)
+    if (v != null) { value = v; e.preventDefault() }
     else if (e.key === 'Enter') { save(); e.preventDefault() }
   }
   const chipH = $derived(desk ? 'min-height:36px' : '')
@@ -133,11 +136,20 @@
 <div class="m-section">
   <div class="z-label">Оценка</div>
   <div class="z-grade-picker" role="group" aria-label="Оценка">
-    {#each [5, 4, 3, 2, 1] as g}
+    {#each MARKS as g}
       {@const a = amt(g)}
       <button class="z-grade-tile g{g}" aria-pressed={value === g} onclick={() => (value = value === g ? null : g)}>
         <span style="font:800 28px/32px var(--font-display);color:inherit">{g}</span>
         <span style="font:600 12px/16px var(--font-sans);font-variant-numeric:tabular-nums">{a == null ? '·' : signed(a)}</span>
+      </button>
+    {/each}
+  </div>
+  <div class="z-grade-picker z-grade-picker--pass" role="group" aria-label="Без отметки">
+    {#each [PASS, FAIL] as g}
+      {@const a = amt(g)}
+      <button class="z-grade-tile {g === PASS ? 'gp' : 'gf'}" aria-pressed={value === g} onclick={() => (value = value === g ? null : g)}>
+        <b><Icon name={g === PASS ? 'check' : 'x'} size={null} />{gradeWord(g)}</b>
+        <span>{a == null ? '·' : signed(a)}</span>
       </button>
     {/each}
   </div>

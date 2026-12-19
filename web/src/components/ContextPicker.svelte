@@ -67,7 +67,6 @@
   <div class="popover-catch" role="presentation" onclick={close}></div>
   <div class="popover" role="dialog" aria-label="Ребёнок и учебный год" style="left:12px;top:120px">
     {@render body()}
-    <span class="z-caption">Клавиши: <span class="z-kbd">Ctrl</span>+<span class="z-kbd">↑</span>/<span class="z-kbd">↓</span> — ребёнок, <span class="z-kbd">Ctrl</span>+<span class="z-kbd">←</span>/<span class="z-kbd">→</span> — год</span>
   </div>
 {:else}
   <Sheet title="Чьи оценки показать" onclose={close}>

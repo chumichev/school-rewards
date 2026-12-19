@@ -85,3 +85,16 @@ button { font-family: inherit; }
 /* таблица недели */
 .week-wrap { overflow-x: auto; }
 .z-week__cell.is-locked { cursor: not-allowed; }
+
+/* ---------- окно по центру (десктоп): справка по клавишам ---------- */
+.dialog-scrim { position: fixed; inset: 0; z-index: 50; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: var(--space-5); animation: fade 150ms ease-out; }
+.z-dialog { width: 100%; max-width: 720px; max-height: calc(100dvh - 2 * var(--space-5)); overflow-y: auto; box-sizing: border-box; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-5) var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
+.kbd-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.kbd-group { display: flex; flex-direction: column; gap: 10px; }
+.kbd-group:first-child { grid-row: span 2; }
+.kbd-row { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: var(--space-3); align-items: center; font: 400 14px/20px var(--font-sans); }
+.kbd-keys { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.kbd-sep { color: var(--ink-muted); font-size: 12px; }
+.side-foot { display: flex; align-items: center; gap: var(--space-2); }
+.side-foot .side-user { flex: 1; min-width: 0; }
+.kbd-groups:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }

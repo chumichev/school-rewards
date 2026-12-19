@@ -1,7 +1,6 @@
 <script>
   // Лента: баланс за год, оценки и выплаты по дням. Десктоп — таблица + панель быстрого ввода.
   import Icon from '../components/Icon.svelte'
-  import Kbd from '../components/Kbd.svelte'
   import GradeChip from '../components/GradeChip.svelte'
   import Amount from '../components/Amount.svelte'
   import MobileShell from '../components/MobileShell.svelte'
@@ -138,7 +137,6 @@
       {:else if isParent() && !isArchive() && app.childId}
         {#key ui.focusQuick}
           <Panel title="Быстрый ввод" gap={14}>
-            {#snippet aside()}<span class="z-caption"><Kbd>N</Kbd> в любом месте</span>{/snippet}
             <GradeForm childId={app.childId} />
           </Panel>
         {/key}

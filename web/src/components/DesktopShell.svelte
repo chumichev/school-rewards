@@ -1,7 +1,7 @@
 <script>
   // Десктоп (≥1024px): боковое меню 248px, справа — рабочая область на всю ширину.
   import Icon from './Icon.svelte'
-  import Kbd from './Kbd.svelte'
+  import ShortcutsHelp from './ShortcutsHelp.svelte'
   import ContextSwitch from './ContextSwitch.svelte'
   import { app, ui, route, link, navigate, isParent, isAdmin, isArchive, year, setChild, setYear, bump } from '../lib/state.svelte.js'
   import { yearShort, longDate } from '../lib/format.js'
@@ -9,6 +9,7 @@
   let { children } = $props()
   const cur = (p) => (route.path === p || (p !== '/' && route.path.startsWith(p + '/')) ? 'page' : undefined)
   const y = $derived(year())
+  let help = $state(false)
 
   function key(e) {
     const tag = e.target?.tagName
@@ -24,6 +25,7 @@
       else return
       e.preventDefault(); bump(); return
     }
+    if ((e.key === '?' || (e.code === 'Slash' && e.shiftKey)) && !e.metaKey && !e.altKey && !e.ctrlKey) { e.preventDefault(); help = true; return }
     if (e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return
     if (route.path === '/week') return // в таблице недели свои клавиши
     if (e.code === 'KeyN' && isParent() && !isArchive()) { e.preventDefault(); ui.sheet = null; navigate('/'); ui.focusQuick = Date.now() }
@@ -39,9 +41,9 @@
     <div class="z-side__brand">Зачётка</div>
     <ContextSwitch box />
     <nav class="z-nav" aria-label="Разделы">
-      <a href="/" use:link aria-current={cur('/')}><Icon name="list" />Лента<Kbd>Л</Kbd></a>
-      {#if isParent()}<a href="/week" use:link aria-current={cur('/week')}><Icon name="calendar" />Ввод за неделю<Kbd>В</Kbd></a>{/if}
-      <a href="/analytics" use:link aria-current={cur('/analytics')}><Icon name="bar-chart" />Аналитика<Kbd>А</Kbd></a>
+      <a href="/" use:link aria-current={cur('/')}><Icon name="list" />Лента</a>
+      {#if isParent()}<a href="/week" use:link aria-current={cur('/week')}><Icon name="calendar" />Ввод за неделю</a>{/if}
+      <a href="/analytics" use:link aria-current={cur('/analytics')}><Icon name="bar-chart" />Аналитика</a>
       <a href="/payouts" use:link aria-current={cur('/payouts')}><Icon name="wallet" />Выплаты</a>
     </nav>
     {#if isParent()}
@@ -58,12 +60,15 @@
     {/if}
     <div style="flex:1"></div>
     {#if isParent() && !isArchive()}
-      <button class="z-btn z-btn--primary" onclick={() => { navigate('/'); ui.sheet = null; ui.focusQuick = Date.now() }}><Icon name="plus" />Новая оценка<Kbd>N</Kbd></button>
+      <button class="z-btn z-btn--primary" onclick={() => { navigate('/'); ui.sheet = null; ui.focusQuick = Date.now() }}><Icon name="plus" />Новая оценка</button>
     {/if}
-    <a class="side-user" href="/settings" use:link style="text-decoration:none;color:var(--ink)">
-      <span class="avatar-sm">{app.me.name[0]}</span>
-      <div style="display:flex;flex-direction:column"><span style="font:500 14px/18px var(--font-sans)">{app.me.name}</span><span class="z-caption" style="font-size:12px">{ROLES[app.me.role]}</span></div>
-    </a>
+    <div class="side-foot">
+      <a class="side-user" href="/settings" use:link style="text-decoration:none;color:var(--ink)">
+        <span class="avatar-sm">{app.me.name[0]}</span>
+        <div style="display:flex;flex-direction:column"><span style="font:500 14px/18px var(--font-sans)">{app.me.name}</span><span class="z-caption" style="font-size:12px">{ROLES[app.me.role]}</span></div>
+      </a>
+      <button class="z-iconbtn" aria-label="Клавиши" title="Клавиши (?)" onclick={() => (help = true)}><Icon name="help" /></button>
+    </div>
   </aside>
   <div class="z-content">
     {#if isArchive() && !route.path.match(/^\/(catalogs|family|backups|years|settings|audit)/)}
@@ -72,3 +77,4 @@
     {@render children()}
   </div>
 </div>
+{#if help}<ShortcutsHelp onclose={() => (help = false)} />{/if}

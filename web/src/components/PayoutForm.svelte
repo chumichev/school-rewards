@@ -1,7 +1,6 @@
 <script>
   // Запись или правка выплаты.
   import Icon from './Icon.svelte'
-  import Kbd from './Kbd.svelte'
   import { app, today, toast, bump, money } from '../lib/state.svelte.js'
   import { post, put, del, get } from '../lib/api.js'
   import { addDays, group, dayMonth } from '../lib/format.js'
@@ -101,5 +100,5 @@
 </div>
 {#if error}<div class="z-notice z-notice--error"><span>{error}</span></div>{/if}
 <button class="z-btn z-btn--primary z-btn--block" disabled={!amount || saving} onclick={save}>
-  {payout ? 'Сохранить правку' : 'Записать выплату'}{amount ? ' ' + money(amount) : ''}{#if desk}<Kbd>Enter</Kbd>{/if}
+  {payout ? 'Сохранить правку' : 'Записать выплату'}{amount ? ' ' + money(amount) : ''}
 </button>

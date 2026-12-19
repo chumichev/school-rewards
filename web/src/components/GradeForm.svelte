@@ -6,7 +6,6 @@
   import { post, put, del, get } from '../lib/api.js'
   import { compute, breakdownParts } from '../lib/money.js'
   import { addDays, short, coef as fmtCoef, signed, dayMonth, parseCoef } from '../lib/format.js'
-  import Kbd from './Kbd.svelte'
 
   let { grade = null, childId, onsaved = () => {}, preset = {} } = $props()
   const desk = $derived(app.desktop)
@@ -132,7 +131,7 @@
 </div>
 
 <div class="m-section">
-  <div class="z-label">{desk ? 'Оценка · клавиши 1–5' : 'Оценка'}</div>
+  <div class="z-label">Оценка</div>
   <div class="z-grade-picker" role="group" aria-label="Оценка">
     {#each [5, 4, 3, 2, 1] as g}
       {@const a = amt(g)}
@@ -194,4 +193,4 @@
   <div style="display:flex;flex-direction:column;min-width:0"><span class="z-caption">Начислится</span><span class="z-caption" style="font-size:12px">{formula}</span></div>
   <b style="color:{total > 0 ? 'var(--plus)' : total < 0 ? 'var(--minus)' : 'var(--ink-muted)'}">{total == null ? '—' : money(total, true)}</b>
 </div>
-<button class="z-btn z-btn--primary z-btn--block" disabled={!canSave} onclick={save}>{grade ? 'Сохранить правку' : 'Сохранить'}{#if desk}<Kbd>Enter</Kbd>{/if}</button>
+<button class="z-btn z-btn--primary z-btn--block" disabled={!canSave} onclick={save}>{grade ? 'Сохранить правку' : 'Сохранить'}</button>

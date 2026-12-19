@@ -1,7 +1,6 @@
 <script>
   // «Ввод за неделю» (десктоп): предметы × учебные дни, ввод с клавиатуры.
   import Icon from '../components/Icon.svelte'
-  import Kbd from '../components/Kbd.svelte'
   import GradeChip from '../components/GradeChip.svelte'
   import Amount from '../components/Amount.svelte'
   import DesktopShell from '../components/DesktopShell.svelte'
@@ -158,7 +157,6 @@
             {@const list = cell(s.id, d)}
             <button class="z-week__cell {active.r === r && active.c === c ? 'is-active' : ''}" style={d > today() ? 'background:var(--bg)' : ''} aria-label="{s.name}, {weekday(d)} {parse(d).getUTCDate()}" onclick={() => (active = { r, c })}>
               {#each list as g (g.id)}<span title="{g.work_type_name}{g.school_coef !== 1 ? ' · ' + fmtCoef(g.school_coef) : ''} · {signed(g.amount)}"><GradeChip value={g.value} /></span>{/each}
-              {#if active.r === r && active.c === c && editable && d <= today()}<span class="z-kbd" style="margin-left:auto">1–5</span>{/if}
               {#if list.length && !list[list.length - 1].editable}<Icon name="lock" size={14} style="color:var(--ink-muted);margin-left:auto" label="Правки закрыты" />{/if}
             </button>
           {/each}
@@ -171,22 +169,12 @@
     </div>
     {#if pending}
       <div class="z-card" style="display:flex;flex-direction:column;gap:12px" role="dialog" aria-label="Тип работы">
-        <div style="display:flex;align-items:center;gap:12px"><GradeChip value={pending.value} /><span class="z-heading" style="flex:1">{subjects[active.r]?.name}, {weekday(days[active.c])} {parse(days[active.c]).getUTCDate()}: выберите тип работы</span><span class="z-caption"><Kbd>Enter</Kbd> сохранить · <Kbd>Esc</Kbd> отмена</span></div>
+        <div style="display:flex;align-items:center;gap:12px"><GradeChip value={pending.value} /><span class="z-heading" style="flex:1">{subjects[active.r]?.name}, {weekday(days[active.c])} {parse(days[active.c]).getUTCDate()}: выберите тип работы</span></div>
         <div class="z-chips">{#each app.catalog.work_types.filter((w) => !w.archived) as w (w.id)}<button class="z-chip" style="min-height:36px" aria-pressed={pendWT === w.id} onclick={() => (pendWT = w.id)}>{w.name}{#if w.coef !== 1}<small>{fmtCoef(w.coef)}</small>{/if}</button>{/each}</div>
         <div class="z-chips"><span class="z-label" style="align-self:center;margin-right:8px">Коэф. учителя</span>{#each [1, 1.5, 2] as c}<button class="z-chip" style="min-height:36px" aria-pressed={pendCoef === c} onclick={() => (pendCoef = c)}>{fmtCoef(c)}</button>{/each}</div>
-        <div><button class="z-btn z-btn--primary" onclick={confirmPending}>Поставить {pending.value}</button></div>
+        <div style="display:flex;gap:8px"><button class="z-btn z-btn--primary" onclick={confirmPending}>Поставить {pending.value}</button><button class="z-btn z-btn--ghost" onclick={() => (pending = null)}>Отмена</button></div>
       </div>
     {/if}
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:20px;align-items:start">
-      <div class="z-card" style="display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center">
-        <span class="z-heading" style="width:100%">Как заполнять</span>
-        <span class="z-caption" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><Kbd>←</Kbd><Kbd>→</Kbd><Kbd>↑</Kbd><Kbd>↓</Kbd> перейти</span>
-        <span class="z-caption" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><Kbd>1</Kbd>–<Kbd>5</Kbd> поставить «текущую»</span>
-        <span class="z-caption" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><Kbd>Shift</Kbd>+<Kbd>1–5</Kbd> выбрать тип работы</span>
-        <span class="z-caption" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><Kbd>Backspace</Kbd> убрать последнюю</span>
-        <span class="z-caption" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><Kbd>PgUp</Kbd><Kbd>PgDn</Kbd> соседняя неделя</span>
-      </div>
-      <div class="z-notice z-notice--info"><Icon name="info" /><span>Суммы считаются по шкале и весам, которые действовали в эти даты. Оценки, внесённые больше 14 дней назад, в таблице закрыты.</span></div>
-    </div>
+    <div class="z-notice z-notice--info"><Icon name="info" /><span>Суммы считаются по шкале и весам, которые действовали в эти даты. Оценки, внесённые больше 14 дней назад, в таблице закрыты.</span></div>
   </DesktopShell>
 {/if}

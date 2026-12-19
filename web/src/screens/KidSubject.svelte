@@ -45,7 +45,7 @@
   })
 </script>
 
-<KidShell title={subject(id)?.name || 'Предмет'} back="/">
+<KidShell title={subject(id)?.name || 'Предмет'} back="/" subjectId={subject(id) ? id : null}>
   <div class="z-card" style="display:flex;align-items:center;gap:16px;padding:20px">
     {#if avg != null}<GradeChip value={avg} text={dec(avg)} style="width:72px;height:72px;font-size:32px;border-radius:var(--radius-lg)" />{:else if pfs.length}<GradeChip value={failing ? FAIL : PASS} style="width:72px;height:72px;border-radius:var(--radius-lg)" />{/if}
     <div style="display:flex;flex-direction:column;gap:4px"><span style="font:700 18px/24px var(--font-display)">{avg == null && pfs.length ? 'Зачёты' : 'Средний балл'}</span><span style="font:500 16px/22px var(--font-sans);color:var(--ink-muted)">{hint}</span></div>

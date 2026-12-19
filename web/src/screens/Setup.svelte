@@ -1,5 +1,6 @@
 <script>
   // Мастер первого запуска: администратор → валюта → дети → предметы.
+  import { autoLook } from '../lib/subjects.js'
   import Icon from '../components/Icon.svelte'
   import PasswordPair from '../components/PasswordPair.svelte'
   import { api } from '../lib/api.js'
@@ -38,7 +39,7 @@
         currency: currency === 'custom' ? customCur.trim() : currency,
         currency_position: 'after',
         children: kids.filter((k) => k.name.trim()).map((k) => ({ name: k.name.trim(), login: k.login.trim(), pin: k.pin })),
-        subjects: picked.map((name, i) => ({ name, weight: 1, sort_order: i })),
+        subjects: picked.map((name, i) => ({ name, weight: 1, sort_order: i, ...autoLook(name) })),
       })
       app.needsSetup = false
       await signedIn(me)

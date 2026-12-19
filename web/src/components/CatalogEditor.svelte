@@ -1,6 +1,7 @@
 <script>
   // Редактор предмета или типа работы: название и коэффициент с датой начала действия.
   import Icon from './Icon.svelte'
+  import SubjectPicker from './SubjectPicker.svelte'
   import { app, today, toast, reloadCatalog } from '../lib/state.svelte.js'
   import { post, patch, del } from '../lib/api.js'
   import { short, coef as fmtCoef, parseCoef, fullDate, dayMonthLong, addDays } from '../lib/format.js'
@@ -10,6 +11,8 @@
   const cur = item ? (isSub ? item.weight : item.coef) : 1
   const presets = isSub ? [0.5, 1, 1.2, 1.5, 2] : [1, 1.5, 2, 3, 4]
   let name = $state(item?.name ?? '')
+  let color = $state(item?.color || 'slate')
+  let icon = $state(item?.icon || 'letters')
   let value = $state(cur)
   let custom = $state(!presets.includes(cur))
   let customText = $state(short(cur))
@@ -31,13 +34,15 @@
     busy = true
     try {
       if (!item) {
-        const body = isSub ? { name: name.trim(), weight: v, sort_order: app.catalog.subjects.length } : { name: name.trim(), coef: v, is_final: isFinal, sort_order: app.catalog.work_types.length }
+        const body = isSub ? { name: name.trim(), weight: v, sort_order: app.catalog.subjects.length, color, icon } : { name: name.trim(), coef: v, is_final: isFinal, sort_order: app.catalog.work_types.length }
         await post(base, body)
         toast(isSub ? 'Предмет добавлен' : 'Тип работы добавлен')
       } else {
         const p = {}
         if (name.trim() !== item.name) p.name = name.trim()
         if (!isSub && isFinal !== item.is_final) p.is_final = isFinal
+        if (isSub && color !== item.color) p.color = color
+        if (isSub && icon !== item.icon) p.icon = icon
         if (Object.keys(p).length) await patch(`${base}/${item.id}`, p)
         if (changed) await post(`${base}/${item.id}/${verPath}`, { effective_from: from, value: v })
         toast('Сохранено')
@@ -66,7 +71,7 @@
   }
 </script>
 
-<div class="z-field"><label for="ce-name">Название</label><input class="z-input" id="ce-name" bind:value={name} maxlength="80" /></div>
+{#if isSub}<SubjectPicker id={item?.id ?? null} bind:name bind:color bind:icon auto={!item} />{:else}<div class="z-field"><label for="ce-name">Название</label><input class="z-input" id="ce-name" bind:value={name} maxlength="80" /></div>{/if}
 <div class="m-section">
   <div class="z-label">{isSub ? 'Вес предмета' : 'Коэффициент'}</div>
   <div class="z-chips">

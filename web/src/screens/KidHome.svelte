@@ -2,6 +2,7 @@
   // Главная ребёнка: баланс, что подтянуть, предметы, последние оценки. Без формул.
   import Icon from '../components/Icon.svelte'
   import GradeChip from '../components/GradeChip.svelte'
+  import SubjectMark from '../components/SubjectMark.svelte'
   import Amount from '../components/Amount.svelte'
   import KidShell from '../components/KidShell.svelte'
   import { app, link, today, currentYearId, subject, money } from '../lib/state.svelte.js'
@@ -28,7 +29,7 @@
     <div style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font:800 20px/26px var(--font-display);padding:0 4px">Давай подтянем</h2>
       {#each pull as s (s.id)}
-        <a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><GradeChip {...subjectChip(s)} size="lg" /><span class="z-kid-subject__name">{name(s.id)}{#if s.failing}<span class="kid-sub">Пока не зачёт</span>{/if}</span><span class="z-trend z-trend--down" style="font-size:15px"><Icon name="trending-down" size={18} />Подтянем</span></a>
+        <a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><SubjectMark id={s.id} size="lg" /><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="z-kid-subject__name">{name(s.id)}</span><span class="z-trend z-trend--down" style="font-size:15px"><Icon name="trending-down" size={18} />{s.failing && s.avg == null ? 'Пока не зачёт' : 'Подтянем'}</span></span><GradeChip {...subjectChip(s)} style="width:auto;min-width:44px;padding:0 6px" /></a>
       {/each}
     </div>
   {/if}
@@ -37,7 +38,7 @@
       <h2 style="margin:0;font:800 20px/26px var(--font-display);padding:0 4px">Мои предметы</h2>
       {#each rest as s (s.id)}
         {@const [cls, ic, word] = mood(s)}
-        <a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><GradeChip {...subjectChip(s)} size="lg" /><span class="z-kid-subject__name">{name(s.id)}</span>{#if s.avg == null}<span class="z-trend z-trend--up" style="font-size:15px">{passText(s)}</span>{:else}<span class="z-trend {cls}" style="font-size:15px"><Icon name={ic} size={18} />{word}</span>{/if}</a>
+        <a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><SubjectMark id={s.id} size="lg" /><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="z-kid-subject__name">{name(s.id)}</span>{#if s.avg == null}<span class="z-trend z-trend--up" style="font-size:15px">{passText(s)}</span>{:else}<span class="z-trend {cls}" style="font-size:15px"><Icon name={ic} size={18} />{word}</span>{/if}</span><GradeChip {...subjectChip(s)} style="width:auto;min-width:44px;padding:0 6px" /></a>
       {/each}
     </div>
   {/if}

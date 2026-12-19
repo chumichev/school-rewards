@@ -63,7 +63,10 @@ func New(ctx context.Context, a *app.App, subscriber string) (*Service, error) {
 
 type Subscription struct {
 	Endpoint string `json:"endpoint"`
-	Keys     struct {
+	// ExpirationTime is part of PushSubscription.toJSON() (usually null);
+	// accepted so strict JSON decoding does not reject the browser's payload.
+	ExpirationTime *int64 `json:"expirationTime,omitempty"`
+	Keys           struct {
 		P256dh string `json:"p256dh"`
 		Auth   string `json:"auth"`
 	} `json:"keys"`

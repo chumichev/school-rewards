@@ -2,7 +2,7 @@
   // Ввод и правка оценки: предмет → оценка (под цифрой — сумма) → сохранить.
   // Дата, тип работы и коэффициент учителя стоят по умолчанию.
   import { app, today, toast, bump, money } from '../lib/state.svelte.js'
-  import { subjectMark } from '../lib/state.svelte.js'
+  import SubjectMark from './SubjectMark.svelte'
   import { post, put, del, get } from '../lib/api.js'
   import { compute, breakdownParts } from '../lib/money.js'
   import { MARKS, PASS, FAIL, gradeFromKey, gradeWord, isPassFail } from '../lib/grades.js'
@@ -125,7 +125,7 @@
   <div class="z-label">Предмет</div>
   <div class="z-subjects">
     {#each visible as s (s.id)}
-      <button class="z-subject" style={desk ? 'min-height:60px;padding:10px' : ''} aria-pressed={subjectId === s.id} onclick={() => (subjectId = s.id)}><span class="z-subject__mark">{subjectMark(s.id)}</span>{s.name}</button>
+      <button class="z-subject" style={desk ? 'min-height:60px;padding:10px' : ''} aria-pressed={subjectId === s.id} onclick={() => (subjectId = s.id)}><SubjectMark id={s.id} />{s.name}</button>
     {/each}
     {#if visible.length < subjects.length}
       <button class="z-subject" style={desk ? 'min-height:60px;padding:10px' : ''} aria-pressed="false" onclick={() => (showAll = true)}><span class="z-subject__mark">…</span>Все предметы</button>

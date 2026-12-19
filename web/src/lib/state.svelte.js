@@ -1,4 +1,5 @@
 // Общее состояние приложения: сессия, справочники, выбранные ребёнок и год, раскладка, тема.
+import { lettersOf } from './subjects.js'
 import { api, get, setCSRF, setUnauthorizedHandler } from './api.js'
 import { signed, group } from './format.js'
 
@@ -180,12 +181,19 @@ export function currentPeriod() {
 
 // Метка предмета на плитке: первая буква, при совпадении — две.
 export function subjectMark(id) {
+  const s = (app.catalog?.subjects || []).find((x) => x.id === id)
+  return s ? subjectLetters(s.name, id) : '?'
+}
+
+// subjectLetters — буквы метки для названия: одна, или две, если раньше в списке есть предмет на ту же букву.
+// id — сам предмет (null для нового, он встанет в конец списка).
+export function subjectLetters(name, id = null) {
   const subs = app.catalog?.subjects || []
-  const s = subs.find((x) => x.id === id)
-  if (!s) return '?'
-  const one = s.name.trim()[0]?.toUpperCase() || '?'
-  const clash = subs.some((x) => x.id !== id && !x.archived && x.name.trim()[0]?.toUpperCase() === one && x.sort_order < s.sort_order)
-  return clash ? s.name.trim().slice(0, 2).replace(/^./, (c) => c.toUpperCase()) : one
+  const self = subs.find((x) => x.id === id)
+  const order = self ? self.sort_order : Infinity
+  const one = name.trim()[0]?.toUpperCase() || '?'
+  const clash = subs.some((x) => x.id !== id && !x.archived && x.name.trim()[0]?.toUpperCase() === one && x.sort_order < order)
+  return lettersOf(name, clash)
 }
 
 // Цвет аватара ребёнка — по кругу из пар токенов.

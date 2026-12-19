@@ -1,6 +1,7 @@
 <script>
   // Аналитика за неделю / месяц / четверть / год: средний, распределение, баланс, предметы.
   import Icon from '../components/Icon.svelte'
+  import SubjectMark from '../components/SubjectMark.svelte'
   import GradeChip from '../components/GradeChip.svelte'
   import Amount from '../components/Amount.svelte'
   import Dist from '../components/Dist.svelte'
@@ -150,7 +151,7 @@
         <tbody>
           {#each subjects as s (s.subject_id)}
             <tr>
-              <td style="font-weight:500">{s.name}</td>
+              <td style="font-weight:500"><span style="display:flex;align-items:center;gap:10px"><SubjectMark id={s.subject_id} size="md" />{s.name}</span></td>
               <td class="num">{s.count}</td>
               <td class="num"><span class="z-avg" style="font-size:20px{s.average == null ? ';color:var(--ink-muted)' : ''}">{dec(s.average)}</span></td>
               {#if compare}<td class="num">{dec(s.prev)}</td>{/if}

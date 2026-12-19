@@ -1,6 +1,7 @@
 <script>
   import Icon from '../components/Icon.svelte'
   import GradeChip from '../components/GradeChip.svelte'
+  import SubjectMark from '../components/SubjectMark.svelte'
   import KidShell from '../components/KidShell.svelte'
   import { app, link, today, currentYearId, subject } from '../lib/state.svelte.js'
   import { loadKid } from '../lib/kid.js'
@@ -29,13 +30,13 @@
   {#if good.length}
     <div style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font:800 20px/26px var(--font-display);padding:0 4px">Молодец!</h2>
-      {#each good as s (s.id)}<a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><GradeChip {...subjectChip(s)} size="lg" /><span class="z-kid-subject__name">{name(s.id)}</span>{#if s.avg == null}<span class="z-trend z-trend--up" style="font-size:15px">{passText(s)}</span>{:else if s.trend > 0.05}<span class="z-trend z-trend--up" style="font-size:15px"><Icon name="trending-up" size={18} />{delta(s.trend)}</span>{/if}</a>{/each}
+      {#each good as s (s.id)}<a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><SubjectMark id={s.id} size="lg" /><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="z-kid-subject__name">{name(s.id)}</span>{#if s.avg == null}<span class="z-trend z-trend--up" style="font-size:15px">{passText(s)}</span>{:else if s.trend > 0.05}<span class="z-trend z-trend--up" style="font-size:15px"><Icon name="trending-up" size={18} />{delta(s.trend)}</span>{/if}</span><GradeChip {...subjectChip(s)} style="width:auto;min-width:44px;padding:0 6px" /></a>{/each}
     </div>
   {/if}
   {#if pull.length}
     <div style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font:800 20px/26px var(--font-display);padding:0 4px">Давай подтянем</h2>
-      {#each pull as s (s.id)}<a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><GradeChip {...subjectChip(s)} size="lg" /><span class="z-kid-subject__name">{name(s.id)}</span><span class="z-trend z-trend--down" style="font-size:15px"><Icon name="trending-down" size={18} />{!s.attention ? 'пока не зачёт' : s.attention.dropped && s.attention.previous_average != null ? 'было ' + dec(s.attention.previous_average) : 'ниже ' + dec(s.attention.threshold)}</span></a>{/each}
+      {#each pull as s (s.id)}<a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><SubjectMark id={s.id} size="lg" /><span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="z-kid-subject__name">{name(s.id)}</span><span class="z-trend z-trend--down" style="font-size:15px"><Icon name="trending-down" size={18} />{!s.attention ? 'пока не зачёт' : s.attention.dropped && s.attention.previous_average != null ? 'было ' + dec(s.attention.previous_average) : 'ниже ' + dec(s.attention.threshold)}</span></span><GradeChip {...subjectChip(s)} style="width:auto;min-width:44px;padding:0 6px" /></a>{/each}
     </div>
   {/if}
   {#if d && !good.length && !pull.length}<div class="z-card empty">Ровная неделя — так держать!</div>{/if}

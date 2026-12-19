@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/chumichev/school-rewards/internal/analytics"
+	"slices"
 	"strings"
 
 	"github.com/chumichev/school-rewards/internal/clock"
@@ -71,6 +72,8 @@ type Subject struct {
 	Name      string               `json:"name"`
 	Archived  bool                 `json:"archived"`
 	SortOrder int                  `json:"sort_order"`
+	Color     string               `json:"color"`  // design-system colour id, "" = default
+	Icon      string               `json:"icon"`   // design-system icon id, "" = letters
 	Weight    float64              `json:"weight"` // in force today
 	Versions  []Versioned[float64] `json:"versions"`
 	HasGrades bool                 `json:"has_grades"`
@@ -153,13 +156,13 @@ func (a *App) Catalog(ctx context.Context) (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err = a.DB.QueryContext(ctx, `SELECT id, name, archived, sort_order, EXISTS(SELECT 1 FROM grades g WHERE g.subject_id = s.id) FROM subjects s ORDER BY archived, sort_order, name`)
+	rows, err = a.DB.QueryContext(ctx, `SELECT id, name, archived, sort_order, color, icon, EXISTS(SELECT 1 FROM grades g WHERE g.subject_id = s.id) FROM subjects s ORDER BY archived, sort_order, name`)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		s := &Subject{}
-		if err := rows.Scan(&s.ID, &s.Name, &s.Archived, &s.SortOrder, &s.HasGrades); err != nil {
+		if err := rows.Scan(&s.ID, &s.Name, &s.Archived, &s.SortOrder, &s.Color, &s.Icon, &s.HasGrades); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -332,6 +335,33 @@ type NewSubject struct {
 	Name      string  `json:"name"`
 	Weight    float64 `json:"weight"`
 	SortOrder int     `json:"sort_order"`
+	Color     string  `json:"color"`
+	Icon      string  `json:"icon"`
+}
+
+// Subject colours and icons of the design system (design/subject-icons-spec.md).
+var (
+	SubjectColors = []string{"blue", "indigo", "violet", "pink", "red", "orange", "amber", "lime", "green", "teal", "cyan", "slate"}
+	SubjectIcons  = []string{"letters", "calculator", "sigma", "triangle-right", "pen-line", "book-open", "languages", "landmark", "scale",
+		"earth", "leaf", "atom", "flask-conical", "laptop", "music", "palette", "dumbbell", "hammer", "shield-plus", "sprout",
+		"telescope", "coins", "drafting-compass", "puzzle", "lightbulb"}
+)
+
+// validLook fills defaults (slate letters) and rejects ids outside the sets.
+func validLook(color, icon *string) error {
+	if *color == "" {
+		*color = "slate"
+	}
+	if *icon == "" {
+		*icon = "letters"
+	}
+	if !slices.Contains(SubjectColors, *color) {
+		return Invalid("bad_color", "Неизвестный цвет")
+	}
+	if !slices.Contains(SubjectIcons, *icon) {
+		return Invalid("bad_icon", "Неизвестная иконка")
+	}
+	return nil
 }
 
 func (a *App) CreateSubject(ctx context.Context, actor *User, in NewSubject) (int64, error) {
@@ -358,8 +388,11 @@ func (a *App) createSubjectTx(ctx context.Context, tx *sql.Tx, actor *User, in N
 	if err := validCoef(in.Weight, "Вес предмета"); err != nil {
 		return 0, err
 	}
+	if err := validLook(&in.Color, &in.Icon); err != nil {
+		return 0, err
+	}
 	now := a.now()
-	res, err := tx.ExecContext(ctx, `INSERT INTO subjects(name, sort_order, created_at) VALUES (?,?,?)`, name, in.SortOrder, now)
+	res, err := tx.ExecContext(ctx, `INSERT INTO subjects(name, sort_order, color, icon, created_at) VALUES (?,?,?,?,?)`, name, in.SortOrder, in.Color, in.Icon, now)
 	if isUnique(err) {
 		return 0, Conflict("name_taken", "Такой предмет уже есть")
 	}
@@ -371,7 +404,7 @@ func (a *App) createSubjectTx(ctx context.Context, tx *sql.Tx, actor *User, in N
 		id, AlwaysDate, in.Weight, actor.ID, now); err != nil {
 		return 0, err
 	}
-	return id, a.audit(ctx, tx, actor, "subject", id, "create", 0, nil, map[string]any{"name": name, "weight": in.Weight})
+	return id, a.audit(ctx, tx, actor, "subject", id, "create", 0, nil, map[string]any{"name": name, "weight": in.Weight, "color": in.Color, "icon": in.Icon})
 }
 
 type CatalogItemPatch struct {
@@ -380,6 +413,8 @@ type CatalogItemPatch struct {
 	SortOrder *int    `json:"sort_order"`
 	IsFinal   *bool   `json:"is_final"`   // work types only
 	IsDefault *bool   `json:"is_default"` // work types only
+	Color     *string `json:"color"`      // subjects only
+	Icon      *string `json:"icon"`       // subjects only
 }
 
 func (a *App) UpdateSubject(ctx context.Context, actor *User, id int64, p CatalogItemPatch) error {
@@ -387,17 +422,17 @@ func (a *App) UpdateSubject(ctx context.Context, actor *User, id int64, p Catalo
 		return ErrForbidden
 	}
 	return a.tx(ctx, func(tx *sql.Tx) error {
-		var name string
+		var name, color, icon string
 		var archived bool
 		var sort int
-		err := tx.QueryRowContext(ctx, `SELECT name, archived, sort_order FROM subjects WHERE id=?`, id).Scan(&name, &archived, &sort)
+		err := tx.QueryRowContext(ctx, `SELECT name, archived, sort_order, color, icon FROM subjects WHERE id=?`, id).Scan(&name, &archived, &sort, &color, &icon)
 		if errors.Is(err, sql.ErrNoRows) {
 			return NotFound("subject_not_found", "Предмет не найден")
 		}
 		if err != nil {
 			return err
 		}
-		before := map[string]any{"name": name, "archived": archived, "sort_order": sort}
+		before := map[string]any{"name": name, "archived": archived, "sort_order": sort, "color": color, "icon": icon}
 		if p.Name != nil {
 			name = strings.TrimSpace(*p.Name)
 			if name == "" || len([]rune(name)) > 60 {
@@ -410,14 +445,23 @@ func (a *App) UpdateSubject(ctx context.Context, actor *User, id int64, p Catalo
 		if p.SortOrder != nil {
 			sort = *p.SortOrder
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE subjects SET name=?, archived=?, sort_order=? WHERE id=?`, name, boolInt(archived), sort, id)
+		if p.Color != nil {
+			color = *p.Color
+		}
+		if p.Icon != nil {
+			icon = *p.Icon
+		}
+		if err := validLook(&color, &icon); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE subjects SET name=?, archived=?, sort_order=?, color=?, icon=? WHERE id=?`, name, boolInt(archived), sort, color, icon, id)
 		if isUnique(err) {
 			return Conflict("name_taken", "Такой предмет уже есть")
 		}
 		if err != nil {
 			return err
 		}
-		return a.audit(ctx, tx, actor, "subject", id, "update", 0, before, map[string]any{"name": name, "archived": archived, "sort_order": sort})
+		return a.audit(ctx, tx, actor, "subject", id, "update", 0, before, map[string]any{"name": name, "archived": archived, "sort_order": sort, "color": color, "icon": icon})
 	})
 }
 

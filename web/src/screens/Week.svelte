@@ -1,11 +1,12 @@
 <script>
   // «Ввод за неделю» (десктоп): предметы × учебные дни, ввод с клавиатуры.
   import Icon from '../components/Icon.svelte'
+  import SubjectMark from '../components/SubjectMark.svelte'
   import GradeChip from '../components/GradeChip.svelte'
   import Amount from '../components/Amount.svelte'
   import DesktopShell from '../components/DesktopShell.svelte'
   import MobileShell from '../components/MobileShell.svelte'
-  import { app, today, year, toast, bump, isParent, isArchive, workType, subjectMark } from '../lib/state.svelte.js'
+  import { app, today, year, toast, bump, isParent, isArchive, workType } from '../lib/state.svelte.js'
   import { get, post, del } from '../lib/api.js'
   import { loadGrades, weekStart } from '../lib/data.js'
   import { PASS, FAIL, gradeWord } from '../lib/grades.js'
@@ -155,7 +156,7 @@
         {#each days as d}<div class="z-week__h {isToday(d) ? 'is-today' : ''}" role="columnheader">{weekday(d)} {parse(d).getUTCDate()}{isToday(d) ? ' · сегодня' : ''}</div>{/each}
         <div class="z-week__h" role="columnheader" style="justify-content:flex-end">Итого</div>
         {#each subjects as s, r (s.id)}
-          <div style="font-weight:500" role="rowheader">{s.name}</div>
+          <div style="font-weight:500;gap:10px" role="rowheader"><SubjectMark id={s.id} size="md" />{s.name}</div>
           {#each days as d, c}
             {@const list = cell(s.id, d)}
             <button class="z-week__cell {active.r === r && active.c === c ? 'is-active' : ''}" style={d > today() ? 'background:var(--bg)' : ''} aria-label="{s.name}, {weekday(d)} {parse(d).getUTCDate()}" onclick={() => (active = { r, c })}>

@@ -2,6 +2,7 @@
   import { PASS, FAIL, gradeWord, scaleKey } from '../lib/grades.js'
   // Справочники: предметы, типы работ, шкала. Десктоп — таблица и панель; телефон — список и лист.
   import Icon from '../components/Icon.svelte'
+  import SubjectMark from '../components/SubjectMark.svelte'
   import GradeChip from '../components/GradeChip.svelte'
   import Amount from '../components/Amount.svelte'
   import MobileShell from '../components/MobileShell.svelte'
@@ -10,7 +11,7 @@
   import Panel from '../components/Panel.svelte'
   import CatalogEditor from '../components/CatalogEditor.svelte'
   import ScaleEditor from '../components/ScaleEditor.svelte'
-  import { app, route, navigate, today, subjectMark, toast, reloadCatalog, isParent } from '../lib/state.svelte.js'
+  import { app, route, navigate, today, toast, reloadCatalog, isParent } from '../lib/state.svelte.js'
   import { del } from '../lib/api.js'
   import { loadGrades } from '../lib/data.js'
   import { coef as fmtCoef, short, fullDate, longDate, addDays, signed } from '../lib/format.js'
@@ -101,7 +102,7 @@
         {#if tab === 'subjects'}
           <table class="z-table">
             <thead><tr><th></th><th>Предмет</th><th class="num">Вес</th><th>Вес действует с</th><th class="num">Оценок</th><th></th></tr></thead>
-            <tbody>{#each subjects as s (s.id)}<tr class="is-click {editing?.item?.id === s.id && editing.kind === 'subject' ? 'is-selected' : ''}" onclick={() => (editing = { kind: 'subject', item: s })}><td style="width:48px"><span class="z-subject__mark">{subjectMark(s.id)}</span></td><td style="font-weight:500">{s.name}{#if s.archived}<span class="z-caption"> · скрыт</span>{/if}</td><td class="num">{fmtCoef(s.weight)}</td><td>{since(s)}</td><td class="num">{counts[s.id] || '—'}</td><td style="width:32px"><Icon name="chevron-right" size={18} style="color:var(--ink-muted)" /></td></tr>{/each}</tbody>
+            <tbody>{#each subjects as s (s.id)}<tr class="is-click {editing?.item?.id === s.id && editing.kind === 'subject' ? 'is-selected' : ''}" onclick={() => (editing = { kind: 'subject', item: s })}><td style="width:48px"><SubjectMark id={s.id} size="md" /></td><td style="font-weight:500">{s.name}{#if s.archived}<span class="z-caption"> · скрыт</span>{/if}</td><td class="num">{fmtCoef(s.weight)}</td><td>{since(s)}</td><td class="num">{counts[s.id] || '—'}</td><td style="width:32px"><Icon name="chevron-right" size={18} style="color:var(--ink-muted)" /></td></tr>{/each}</tbody>
           </table>
         {:else if tab === 'work-types'}
           <table class="z-table">
@@ -123,7 +124,7 @@
       <div class="z-list">
         {#each tab === 'subjects' ? subjects : workTypes as s (s.id)}
           <button class="z-row" style="width:100%;border:0;cursor:pointer;text-align:left" onclick={() => (editing = { kind: tab === 'subjects' ? 'subject' : 'work-type', item: s })}>
-            {#if tab === 'subjects'}<span class="z-subject__mark">{subjectMark(s.id)}</span>{/if}
+            {#if tab === 'subjects'}<SubjectMark id={s.id} size="md" />{/if}
             <div class="z-row__main"><span class="z-row__title">{s.name}</span><span class="z-caption">{tab === 'subjects' ? 'вес ' + fmtCoef(s.weight) : fmtCoef(s.coef) + (s.is_final ? ' · итоговая' : '')}{s.archived ? ' · скрыт' : ''}</span></div>
             <div class="z-row__end"><Icon name="chevron-right" size={18} /></div>
           </button>

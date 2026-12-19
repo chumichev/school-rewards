@@ -1,4 +1,5 @@
 <script>
+  import Logo from '../components/Logo.svelte'
   import PasswordPair from '../components/PasswordPair.svelte'
   import { api } from '../lib/api.js'
   import { navigate } from '../lib/state.svelte.js'
@@ -18,7 +19,7 @@
 </script>
 
 <form class="auth" onsubmit={submit}>
-  <div style="display:flex;flex-direction:column;gap:8px"><span class="z-label">Зачётка</span><h1>Новый пароль</h1></div>
+  <div style="display:flex;flex-direction:column;gap:8px"><div class="z-brand"><Logo />Школьный дневник</div><h1>Новый пароль</h1></div>
   {#if done}
     <div class="z-notice z-notice--info"><span>Пароль изменён. Войдите с новым паролем.</span></div>
     <button type="button" class="z-btn z-btn--primary z-btn--block" onclick={() => navigate('/login', true)}>Ко входу</button>

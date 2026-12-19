@@ -67,7 +67,7 @@
         <div class="z-seg" role="group" aria-label="Тема"><button aria-pressed={app.theme === 'system'} onclick={() => setTheme('system')}>Как в системе</button><button aria-pressed={app.theme === 'light'} onclick={() => setTheme('light')}>Светлая</button><button aria-pressed={app.theme === 'dark'} onclick={() => setTheme('dark')}>Тёмная</button></div>
       </div>
       <div class="m-section"><div class="z-label">Push-уведомления</div>
-        {#if !push.supported}<p class="z-caption" style="margin:0">{pushSupported() ? '' : 'Нужен HTTPS-адрес и браузер с поддержкой push. На iPhone — добавьте Зачётку на экран «Домой».'}</p>
+        {#if !push.supported}<p class="z-caption" style="margin:0">{pushSupported() ? '' : 'Нужен HTTPS-адрес и браузер с поддержкой push. На iPhone — добавьте «Школьный дневник» на экран «Домой».'}</p>
         {:else}<div class="btn-row"><button class="z-btn z-btn--secondary" onclick={togglePush}>{push.subscribed ? 'Отключить здесь' : 'Включить здесь'}</button><button class="z-btn z-btn--ghost" disabled={!push.subscribed} onclick={testPush}>Проверить</button></div>{/if}
         {@render errorOf('push')}
       </div>
@@ -114,7 +114,7 @@
           <div class="z-field"><label for="sm-u">Логин</label><input class="z-input" id="sm-u" bind:value={smtp.username} /></div>
           <div class="z-field"><label for="sm-pw">Пароль приложения</label><input class="z-input" id="sm-pw" type="password" bind:value={smtpPass} placeholder={smtp.password_set ? 'сохранён' : ''} /></div>
         </div>
-        <div class="z-field"><label for="sm-f">Отправитель</label><input class="z-input" id="sm-f" bind:value={smtp.from} placeholder="Зачётка <family@example.com>" /></div>
+        <div class="z-field"><label for="sm-f">Отправитель</label><input class="z-input" id="sm-f" bind:value={smtp.from} placeholder="Школьный дневник <family@example.com>" /></div>
         {@render errorOf('smtp')}
         <div class="btn-row"><button class="z-btn z-btn--primary" onclick={saveSmtp}>Сохранить</button><button class="z-btn z-btn--secondary" onclick={testSmtp}>Тестовое письмо</button></div>
       </div>

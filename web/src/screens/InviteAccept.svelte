@@ -40,7 +40,7 @@
 <form class="auth" onsubmit={submit}>
   <div style="display:flex;flex-direction:column;gap:8px">
     <span class="z-label">Приглашение</span>
-    <h1>Вас приглашают в Зачётку</h1>
+    <h1>Вас приглашают в «Школьный дневник»</h1>
     {#if info}<p class="body" style="color:var(--ink-muted)">{ROLE_TEXT[info.role] || ROLES[info.role]}</p>{/if}
   </div>
   {#if info}

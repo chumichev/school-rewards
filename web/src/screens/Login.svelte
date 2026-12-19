@@ -1,4 +1,5 @@
 <script>
+  import Logo from '../components/Logo.svelte'
   import { api } from '../lib/api.js'
   import { signedIn, navigate } from '../lib/state.svelte.js'
   let login = $state('')
@@ -23,7 +24,7 @@
 
 <form class="auth" onsubmit={submit}>
   <div style="display:flex;flex-direction:column;gap:8px">
-    <span class="z-label">Зачётка</span>
+    <div class="z-brand"><Logo />Школьный дневник</div>
     <h1>Вход</h1>
     <p class="body" style="color:var(--ink-muted)">Взрослые входят по почте и паролю, дети — по логину и PIN.</p>
   </div>

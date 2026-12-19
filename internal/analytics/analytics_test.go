@@ -16,14 +16,14 @@ func TestWeightedAverageAndFinalsApart(t *testing.T) {
 	if *s.Subjects[0].Average != 4.33 || s.Subjects[0].Count != 2 || len(s.Subjects[0].Finals) != 1 {
 		t.Fatalf("%+v", s.Subjects[0])
 	}
-	if s.Distribution[5] != 1 || s.Distribution[3] != 1 || s.Distribution[2] != 0 {
+	if s.Distribution.Of(5) != 1 || s.Distribution.Of(3) != 1 || s.Distribution.Of(2) != 0 {
 		t.Fatalf("distribution %+v", s.Distribution)
 	}
 	if len(s.ByWorkType) != 2 {
 		t.Fatalf("by work type %+v", s.ByWorkType)
 	}
 	b, _ := json.Marshal(s.Distribution)
-	if string(b) != `{"5":1,"4":0,"3":1,"2":0,"1":0}` {
+	if string(b) != `{"5":1,"4":0,"3":1,"2":0,"1":0,"pass":0,"fail":0}` {
 		t.Fatalf("json %s", b)
 	}
 }
@@ -77,5 +77,29 @@ func TestTrendDropFlag(t *testing.T) {
 	w := tr[0].Weeks
 	if len(w) != 3 || w[0].WeekStart != "2026-11-30" || !w[1].Dropped || w[2].Dropped {
 		t.Fatalf("%+v", w)
+	}
+}
+
+func TestPassFailOutOfAverages(t *testing.T) {
+	gs := []Grade{g("2026-12-01", 1, 4, 1), g("2026-12-02", 1, Pass, 1), g("2026-12-03", 1, Fail, 1), g("2026-12-04", 2, Pass, 1)}
+	s := Summarize(gs)
+	if *s.Subjects[0].Average != 4 || s.Subjects[0].Count != 3 || s.Distribution.Pass != 2 || s.Distribution.Fail != 1 || *s.Average != 4 {
+		t.Fatalf("%+v %+v", s.Subjects[0], s.Distribution)
+	}
+	if s.Subjects[1].Average != nil || s.Subjects[1].Count != 1 {
+		t.Fatalf("pass-only subject: %+v", s.Subjects[1])
+	}
+	if f := Forecast(gs, Thresholds{4.5, 3.5, 2.5}); len(f) != 1 || *f[0].Average != 4 {
+		t.Fatalf("forecast %+v", f)
+	}
+	if tr := Trend(gs, 0.3); len(tr) != 1 || tr[0].Weeks[0].Count != 1 {
+		t.Fatalf("trend %+v", tr)
+	}
+	// зачёт keeps the streak, не зачёт breaks it: 4, зачёт | не зачёт, зачёт
+	if st := CountStreaks(gs); st.Record != 2 || st.Current != 1 {
+		t.Fatalf("streaks %+v", st)
+	}
+	if a := NeedsAttention([]Grade{g("2026-12-10", 1, Fail, 1)}, []Grade{g("2026-12-10", 1, Fail, 1)}, "2026-12-19", 0.3, 3.5); len(a) != 0 {
+		t.Fatalf("не зачёт alone is not a low average: %+v", a)
 	}
 }

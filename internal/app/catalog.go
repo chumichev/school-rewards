@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/chumichev/school-rewards/internal/analytics"
 	"strings"
 
 	"github.com/chumichev/school-rewards/internal/clock"
@@ -26,6 +27,8 @@ type ScaleVersion struct {
 	Amount3           int64    `json:"amount_3"`
 	Amount2           int64    `json:"amount_2"`
 	Amount1           int64    `json:"amount_1"`
+	AmountPass        int64    `json:"amount_pass"` // «зачёт»
+	AmountFail        int64    `json:"amount_fail"` // «не зачёт»
 	PenaltyMultiplier float64  `json:"penalty_multiplier"`
 	CreatedAt         string   `json:"created_at"`
 }
@@ -40,16 +43,20 @@ func (s *ScaleVersion) amount(v int) int64 {
 		return s.Amount3
 	case 2:
 		return s.Amount2
+	case analytics.Pass:
+		return s.AmountPass
+	case analytics.Fail:
+		return s.AmountFail
 	default:
 		return s.Amount1
 	}
 }
 
-const scaleCols = `id, effective_from, amount_5, amount_4, amount_3, amount_2, amount_1, penalty_multiplier, created_at`
+const scaleCols = `id, effective_from, amount_5, amount_4, amount_3, amount_2, amount_1, amount_pass, amount_fail, penalty_multiplier, created_at`
 
 func scanScale(sc interface{ Scan(...any) error }) (*ScaleVersion, error) {
 	s := &ScaleVersion{}
-	return s, sc.Scan(&s.ID, &s.EffectiveFrom, &s.Amount5, &s.Amount4, &s.Amount3, &s.Amount2, &s.Amount1, &s.PenaltyMultiplier, &s.CreatedAt)
+	return s, sc.Scan(&s.ID, &s.EffectiveFrom, &s.Amount5, &s.Amount4, &s.Amount3, &s.Amount2, &s.Amount1, &s.AmountPass, &s.AmountFail, &s.PenaltyMultiplier, &s.CreatedAt)
 }
 
 type Versioned[T any] struct {
@@ -93,8 +100,8 @@ type Catalog struct {
 // seedCatalogs creates the default scale and work types (ТЗ §3.2) during setup.
 func (a *App) seedCatalogs(ctx context.Context, tx *sql.Tx, actor *User) error {
 	now := a.now()
-	if _, err := tx.ExecContext(ctx, `INSERT INTO scale_versions(effective_from, amount_5, amount_4, amount_3, amount_2, amount_1, penalty_multiplier, created_by, created_at)
-		VALUES (?, 100, 50, -50, -100, -200, 1.5, ?, ?)`, AlwaysDate, actor.ID, now); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO scale_versions(effective_from, amount_5, amount_4, amount_3, amount_2, amount_1, amount_pass, amount_fail, penalty_multiplier, created_by, created_at)
+		VALUES (?, 100, 50, -50, -100, -200, 50, -50, 1.5, ?, ?)`, AlwaysDate, actor.ID, now); err != nil {
 		return err
 	}
 	defaults := []struct {
@@ -244,6 +251,8 @@ type NewScaleVersion struct {
 	Amount3           int64   `json:"amount_3"`
 	Amount2           int64   `json:"amount_2"`
 	Amount1           int64   `json:"amount_1"`
+	AmountPass        *int64  `json:"amount_pass"` // nil = keep the amount in force on that date
+	AmountFail        *int64  `json:"amount_fail"`
 	PenaltyMultiplier float64 `json:"penalty_multiplier"`
 }
 
@@ -258,15 +267,27 @@ func (a *App) AddScaleVersion(ctx context.Context, actor *User, in NewScaleVersi
 	if err := validCoef(in.PenaltyMultiplier, "Штрафной множитель"); err != nil {
 		return nil, err
 	}
-	for _, v := range []int64{in.Amount5, in.Amount4, in.Amount3, in.Amount2, in.Amount1} {
-		if v < -1_000_000 || v > 1_000_000 {
-			return nil, Invalid("bad_amount", "Сумма за оценку — не больше миллиона по модулю")
-		}
-	}
 	var id int64
 	err := a.tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `INSERT INTO scale_versions(effective_from, amount_5, amount_4, amount_3, amount_2, amount_1, penalty_multiplier, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			in.EffectiveFrom, in.Amount5, in.Amount4, in.Amount3, in.Amount2, in.Amount1, in.PenaltyMultiplier, actor.ID, a.now())
+		if in.AmountPass == nil || in.AmountFail == nil {
+			pass, fail := int64(50), int64(-50)
+			if prev, err := scanScale(tx.QueryRowContext(ctx, `SELECT `+scaleCols+` FROM scale_versions WHERE effective_from<=? ORDER BY effective_from DESC LIMIT 1`, in.EffectiveFrom)); err == nil {
+				pass, fail = prev.AmountPass, prev.AmountFail
+			}
+			if in.AmountPass == nil {
+				in.AmountPass = &pass
+			}
+			if in.AmountFail == nil {
+				in.AmountFail = &fail
+			}
+		}
+		for _, v := range []int64{in.Amount5, in.Amount4, in.Amount3, in.Amount2, in.Amount1, *in.AmountPass, *in.AmountFail} {
+			if v < -1_000_000 || v > 1_000_000 {
+				return Invalid("bad_amount", "Сумма за оценку — не больше миллиона по модулю")
+			}
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO scale_versions(effective_from, amount_5, amount_4, amount_3, amount_2, amount_1, amount_pass, amount_fail, penalty_multiplier, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+			in.EffectiveFrom, in.Amount5, in.Amount4, in.Amount3, in.Amount2, in.Amount1, *in.AmountPass, *in.AmountFail, in.PenaltyMultiplier, actor.ID, a.now())
 		if isUnique(err) {
 			return Conflict("version_exists", "Версия с этой датой уже есть")
 		}

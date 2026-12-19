@@ -13,6 +13,21 @@ import (
 
 const dateLayout = "2006-01-02"
 
+// Grade values: 1..5 are marks, Pass/Fail are «зачёт»/«не зачёт». Pass/fail grades earn
+// money but have no number, so they stay out of every average, trend and forecast.
+// Their codes sort as "better than 5" and "worse than 1", so a plain comparison such as
+// the streak rule (value ≥ 4) still reads them the natural way.
+const (
+	Pass = 6
+	Fail = -1
+)
+
+// ValidValue reports whether v is a mark 1..5 or a pass/fail grade.
+func ValidValue(v int) bool { return (v >= 1 && v <= 5) || v == Pass || v == Fail }
+
+// IsMark reports whether v is a numeric mark 1..5.
+func IsMark(v int) bool { return v >= 1 && v <= 5 }
+
 type Grade struct {
 	ID         int64
 	Date       string
@@ -22,6 +37,9 @@ type Grade struct {
 	Coef       float64
 	IsFinal    bool
 }
+
+// averaged reports whether the grade counts in running averages: a mark, not a period result.
+func (g Grade) averaged() bool { return !g.IsFinal && IsMark(g.Value) }
 
 // Avg is a weighted average accumulator.
 type Avg struct {
@@ -51,17 +69,35 @@ func (a Avg) raw() (float64, bool) {
 	return a.Sum / a.Weight, true
 }
 
-// Distribution counts grades by value; index 1..5.
-type Distribution [6]int
+// Distribution counts grades by value: marks 1..5 plus pass/fail.
+type Distribution struct {
+	marks      [6]int
+	Pass, Fail int
+}
+
+func (d *Distribution) add(v int) {
+	switch {
+	case IsMark(v):
+		d.marks[v]++
+	case v == Pass:
+		d.Pass++
+	case v == Fail:
+		d.Fail++
+	}
+}
+
+// Of returns the count for a mark 1..5.
+func (d Distribution) Of(v int) int { return d.marks[v] }
 
 func (d Distribution) MarshalJSON() ([]byte, error) {
-	return fmt.Appendf(nil, `{"5":%d,"4":%d,"3":%d,"2":%d,"1":%d}`, d[5], d[4], d[3], d[2], d[1]), nil
+	m := d.marks
+	return fmt.Appendf(nil, `{"5":%d,"4":%d,"3":%d,"2":%d,"1":%d,"pass":%d,"fail":%d}`, m[5], m[4], m[3], m[2], m[1], d.Pass, d.Fail), nil
 }
 
 type SubjectSummary struct {
 	SubjectID    int64        `json:"subject_id"`
 	Average      *float64     `json:"average"`
-	Count        int          `json:"count"`
+	Count        int          `json:"count"` // grades other than period results, pass/fail included
 	Distribution Distribution `json:"distribution"`
 	Finals       []FinalGrade `json:"finals"`
 }
@@ -107,27 +143,31 @@ func Summarize(grades []Grade) *Summary {
 			wtAvg[g.WorkTypeID] = &Avg{}
 			wtOrder = append(wtOrder, g.WorkTypeID)
 		}
-		wtAvg[g.WorkTypeID].Add(g)
+		if IsMark(g.Value) {
+			wtAvg[g.WorkTypeID].Add(g)
+		}
 		if g.IsFinal {
 			ss.Finals = append(ss.Finals, FinalGrade{g.ID, g.WorkTypeID, g.Date, g.Value})
 			continue
 		}
-		subjAvg[g.SubjectID].Add(g)
-		ss.Distribution[g.Value]++
-		s.Distribution[g.Value]++
-		total.Add(g)
+		ss.Distribution.add(g.Value)
+		s.Distribution.add(g.Value)
+		ss.Count++
+		s.Count++
+		if g.averaged() {
+			subjAvg[g.SubjectID].Add(g)
+			total.Add(g)
+		}
 	}
 	for _, id := range order {
 		ss := bySubj[id]
 		ss.Average = subjAvg[id].Value()
-		ss.Count = subjAvg[id].Count
 		s.Subjects = append(s.Subjects, ss)
 	}
 	for _, id := range wtOrder {
 		s.ByWorkType = append(s.ByWorkType, WorkTypeAverage{id, wtAvg[id].Value(), wtAvg[id].Count})
 	}
 	s.Average = total.Value()
-	s.Count = total.Count
 	return s
 }
 
@@ -135,7 +175,7 @@ func Summarize(grades []Grade) *Summary {
 func SubjectAverages(grades []Grade) map[int64]*float64 {
 	acc := map[int64]*Avg{}
 	for _, g := range grades {
-		if g.IsFinal {
+		if !g.averaged() {
 			continue
 		}
 		if acc[g.SubjectID] == nil {
@@ -184,7 +224,7 @@ func Trend(grades []Grade, dropThreshold float64) []SubjectTrend {
 	weeksBySubj := map[int64]map[string]bool{}
 	var subjects []int64
 	for _, g := range grades {
-		if g.IsFinal {
+		if !g.averaged() {
 			continue
 		}
 		k := key{g.SubjectID, WeekStart(g.Date)}
@@ -280,7 +320,7 @@ func Forecast(grades []Grade, th Thresholds) []SubjectForecast {
 	acc := map[int64]*Avg{}
 	var order []int64
 	for _, g := range grades {
-		if g.IsFinal {
+		if !g.averaged() {
 			continue
 		}
 		if acc[g.SubjectID] == nil {
@@ -314,6 +354,7 @@ type Streaks struct {
 }
 
 // CountStreaks counts grades in a row without a 3 or lower, in date order (ТЗ §7).
+// A «зачёт» continues the streak and a «не зачёт» breaks it.
 func CountStreaks(grades []Grade) Streaks {
 	gs := append([]Grade(nil), grades...)
 	sort.SliceStable(gs, func(i, j int) bool {
@@ -373,7 +414,7 @@ func NeedsAttention(grades, periodGrades []Grade, today string, dropThreshold, l
 		}
 	}
 	for _, g := range grades {
-		if g.IsFinal || g.Date > today {
+		if !g.averaged() || g.Date > today {
 			continue
 		}
 		if g.Date >= recentFrom {
@@ -383,7 +424,7 @@ func NeedsAttention(grades, periodGrades []Grade, today string, dropThreshold, l
 		}
 	}
 	for _, g := range periodGrades {
-		if !g.IsFinal {
+		if g.averaged() {
 			add(period, g)
 		}
 	}

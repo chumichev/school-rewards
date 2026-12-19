@@ -151,8 +151,8 @@ func TestGradeValidation(t *testing.T) {
 	if r := f.admin.do("POST", "/api/grades", map[string]any{"child_id": f.child, "subject_id": f.math, "value": 5, "grade_date": "2026-12-17"}); r.code() != "future_date" {
 		t.Fatalf("future grade: %s", r.Body)
 	}
-	if r := f.admin.do("POST", "/api/grades", map[string]any{"child_id": f.child, "subject_id": f.math, "value": 6}); r.code() != "bad_value" {
-		t.Fatalf("value 6: %s", r.Body)
+	if r := f.admin.do("POST", "/api/grades", map[string]any{"child_id": f.child, "subject_id": f.math, "value": 7}); r.code() != "bad_value" {
+		t.Fatalf("value 7: %s", r.Body)
 	}
 	// Batches are atomic: one bad row, nothing saved.
 	r := f.admin.do("POST", "/api/grades", map[string]any{"grades": []map[string]any{
@@ -246,4 +246,49 @@ func TestObserverSeesOnlyAssignedChild(t *testing.T) {
 	obs.must(404, "GET", "/api/children/"+itoa(petya.ID)+"/grades", nil)
 	obs.must(404, "GET", "/api/children/"+itoa(petya.ID)+"/balance", nil)
 	obs.must(403, "POST", "/api/payouts", map[string]any{"child_id": f.child, "amount": 1})
+}
+
+// «Зачёт» / «не зачёт» use their own scale amounts and the same multipliers as marks;
+// «не зачёт» has a negative base, so the penalty multiplier applies.
+func TestPassFailGrades(t *testing.T) {
+	e := newEnv(t)
+	f := e.family(t)
+	if g := f.grade(t, map[string]any{"subject_id": f.math, "value": 6}); g.Amount != 75 { // 50 × 1.5 (math)
+		t.Errorf("зачёт math = %d, want 75", g.Amount)
+	}
+	if g := f.grade(t, map[string]any{"subject_id": f.math, "value": -1}); g.Amount != -113 { // −50 × 1.5 × 1.5 = −112.5
+		t.Errorf("не зачёт math = %d, want -113", g.Amount)
+	}
+	if g := f.grade(t, map[string]any{"subject_id": f.pe, "work_type_id": f.test, "value": 6}); g.Amount != 50 { // 50 × 0.5 × 2
+		t.Errorf("зачёт PE test = %d, want 50", g.Amount)
+	}
+	for _, v := range []int{0, 7, -2} {
+		r := f.admin.do("POST", "/api/grades", map[string]any{"child_id": f.child, "subject_id": f.math, "value": v})
+		if r.Status != 400 || r.code() != "bad_value" {
+			t.Errorf("value %d: %d %s", v, r.Status, r.Body)
+		}
+	}
+	// A new scale version may set its own pass/fail amounts; omitted ones carry over.
+	f.admin.must(201, "POST", "/api/scale-versions", map[string]any{"effective_from": "2026-12-10", "amount_5": 100, "amount_4": 50, "amount_3": -50, "amount_2": -100, "amount_1": -200, "amount_pass": 80, "penalty_multiplier": 1.5})
+	var cat struct {
+		Scale struct {
+			Pass int64 `json:"amount_pass"`
+			Fail int64 `json:"amount_fail"`
+		} `json:"scale"`
+	}
+	f.admin.must(200, "GET", "/api/catalog", nil).decode(t, &cat)
+	if cat.Scale.Pass != 80 || cat.Scale.Fail != -50 {
+		t.Errorf("scale today: %+v", cat.Scale)
+	}
+	if g := f.grade(t, map[string]any{"subject_id": f.math, "value": 6}); g.Amount != 120 {
+		t.Errorf("зачёт after new scale = %d, want 120", g.Amount)
+	}
+	// Filter by value works for the negative code too.
+	var page struct {
+		Total int `json:"total"`
+	}
+	f.admin.must(200, "GET", "/api/children/"+itoa(f.child)+"/grades?value=-1", nil).decode(t, &page)
+	if page.Total != 1 {
+		t.Errorf("filter не зачёт: %d", page.Total)
+	}
 }

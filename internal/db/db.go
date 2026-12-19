@@ -38,7 +38,11 @@ func Open(path string) (*sql.DB, error) {
 }
 
 // Migrate applies every migration file not yet recorded in schema_migrations, in name order.
-func Migrate(ctx context.Context, d *sql.DB) error {
+func Migrate(ctx context.Context, d *sql.DB) error { return migrateUntil(ctx, d, "") }
+
+// migrateUntil stops after the migration named last ("" = apply all); tests use it to
+// build a database as an older release left it.
+func migrateUntil(ctx context.Context, d *sql.DB, last string) error {
 	if _, err := d.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`); err != nil {
 		return err
 	}
@@ -60,21 +64,55 @@ func Migrate(ctx context.Context, d *sql.DB) error {
 		if err != nil {
 			return err
 		}
-		tx, err := d.BeginTx(ctx, nil)
-		if err != nil {
+		if err := apply(ctx, d, base, string(body)); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, string(body)); err != nil {
-			tx.Rollback()
-			return fmt.Errorf("migration %s: %w", base, err)
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_migrations(name, applied_at) VALUES (?, ?)`, base, time.Now().UTC().Format(time.RFC3339)); err != nil {
-			tx.Rollback()
-			return err
-		}
-		if err := tx.Commit(); err != nil {
-			return err
+		if base == last {
+			break
 		}
 	}
 	return nil
+}
+
+// fkOff marks a migration that rebuilds a table (SQLite's "12-step" ALTER): it runs with
+// foreign keys off, so dropping the old table cascades nothing, and checks them before commit.
+const fkOff = "-- migrate:foreign_keys=off"
+
+func apply(ctx context.Context, d *sql.DB, base, body string) error {
+	// foreign_keys can only change outside a transaction, so pin one connection.
+	conn, err := d.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	noFK := strings.HasPrefix(body, fkOff)
+	if noFK {
+		if _, err := conn.ExecContext(ctx, `PRAGMA foreign_keys=OFF`); err != nil {
+			return err
+		}
+		defer conn.ExecContext(context.Background(), `PRAGMA foreign_keys=ON`)
+	}
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, body); err != nil {
+		return fmt.Errorf("migration %s: %w", base, err)
+	}
+	if noFK {
+		rows, err := tx.QueryContext(ctx, `PRAGMA foreign_key_check`)
+		if err != nil {
+			return err
+		}
+		bad := rows.Next()
+		rows.Close()
+		if bad {
+			return fmt.Errorf("migration %s: foreign key check failed", base)
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO schema_migrations(name, applied_at) VALUES (?, ?)`, base, time.Now().UTC().Format(time.RFC3339)); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

@@ -1,5 +1,6 @@
 // Загрузка данных выбранного ребёнка за выбранный год.
 import { get, qs } from './api.js'
+import { isMark } from './grades.js'
 
 export async function loadGrades(childId, yearId, extra = {}) {
   const r = await get(`/api/children/${childId}/grades` + qs({ year_id: yearId, limit: 1000, ...extra }))
@@ -14,10 +15,10 @@ export async function loadBalance(childId, yearId) {
   return get(`/api/children/${childId}/balance` + qs({ year_id: yearId }))
 }
 
-// Средний балл как на сервере: Σ(оценка × K) / ΣK, без итоговых.
+// Средний балл как на сервере: Σ(оценка × K) / ΣK, без итоговых, зачётов и не зачётов.
 export function average(grades) {
   let s = 0, w = 0
-  for (const g of grades) if (!g.is_final) { s += g.value * g.school_coef; w += g.school_coef }
+  for (const g of grades) if (!g.is_final && isMark(g.value)) { s += g.value * g.school_coef; w += g.school_coef }
   return w ? s / w : null
 }
 

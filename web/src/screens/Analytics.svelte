@@ -11,6 +11,7 @@
   import { get, qs } from '../lib/api.js'
   import { loadGrades, average, weekStart } from '../lib/data.js'
   import { dec, delta, addDays, signed, plural, yearShort } from '../lib/format.js'
+  import { PASS, FAIL } from '../lib/grades.js'
 
   let kind = $state(sessionStorage.getItem('an-kind') || 'quarter')
   let grades = $state([])
@@ -96,8 +97,12 @@
 
   const trendCls = (x) => (x == null || Math.abs(x) < 0.05 ? 'z-trend--flat' : x > 0 ? 'z-trend--up' : 'z-trend--down')
   const trendIcon = (x) => (x == null || Math.abs(x) < 0.05 ? 'minus' : x > 0 ? 'trending-up' : 'trending-down')
-  const typeLine = (s) => Object.entries(s.byType).map(([id, gs]) => `${(workType(+id)?.name || '').slice(0, 5).toLowerCase()}. ${dec(average(gs))}`).join(' · ')
-  const distLine = (d) => [5, 4, 3, 2, 1].filter((k) => d[k]).map((k) => `${k} — ${d[k]}`).join(' · ')
+  const typeLine = (s) => Object.entries(s.byType).filter(([, gs]) => average(gs) != null).map(([id, gs]) => `${(workType(+id)?.name || '').slice(0, 5).toLowerCase()}. ${dec(average(gs))}`).join(' · ')
+  const distLine = (d) => [...[5, 4, 3, 2, 1].filter((k) => d[k]).map((k) => `${k} — ${d[k]}`), d.pass && `зачёт — ${d.pass}`, d.fail && `не зачёт — ${d.fail}`].filter(Boolean).join(' · ')
+  // Зачёты и не зачёты: в средний балл не входят, показываются отдельной строкой.
+  const pfTotal = (d) => (d?.pass || 0) + (d?.fail || 0)
+  const onlyPF = (s) => s.average == null && pfTotal(s.distribution) > 0
+  const passLine = (d) => `${d.pass} ${plural(d.pass, 'зачёт', 'зачёта', 'зачётов')} из ${pfTotal(d)}`
   const notice = $derived.by(() => {
     const parts = []
     if (below.length) parts.push(below.map((s) => `${s.name} — средний ${dec(s.average)}`).join(', ') + `, ниже порога ${dec(low)}.`)
@@ -120,6 +125,10 @@
 {#snippet allGrades(h = 10)}
   <Dist d={summary?.distribution} height={h} />
   <div class="dist-legend">{#each [5, 4, 3, 2, 1] as k}<div><GradeChip value={k} /><span class="z-caption z-num" style="color:var(--ink)">{summary?.distribution?.[k] ?? 0}</span></div>{/each}</div>
+  {#if pfTotal(summary?.distribution)}
+    {@const d = summary.distribution}
+    <div class="pf-line"><GradeChip value={PASS} /><span>Зачёты: <b class="z-num">{d.pass} из {pfTotal(d)}</b></span>{#if d.fail}<GradeChip value={FAIL} /><span class="z-caption">{d.fail} {plural(d.fail, 'не зачёт', 'не зачёта', 'не зачётов')} · в средний балл не входят</span>{:else}<span class="z-caption">в средний балл не входят</span>{/if}</div>
+  {/if}
 {/snippet}
 
 {#if app.desktop}
@@ -143,9 +152,9 @@
             <tr>
               <td style="font-weight:500">{s.name}</td>
               <td class="num">{s.count}</td>
-              <td class="num"><span class="z-avg" style="font-size:20px">{dec(s.average)}</span></td>
+              <td class="num"><span class="z-avg" style="font-size:20px{s.average == null ? ';color:var(--ink-muted)' : ''}">{dec(s.average)}</span></td>
               {#if compare}<td class="num">{dec(s.prev)}</td>{/if}
-              <td>{@render trend(s.trend)}</td>
+              <td>{#if onlyPF(s)}<span class="z-caption">{passLine(s.distribution)}</span>{:else}{@render trend(s.trend)}{/if}</td>
               <td style="width:22%"><Dist d={s.distribution} /></td>
               <td style="text-align:center">{#if s.forecast}<GradeChip value={s.forecast} />{:else}<span class="z-caption">—</span>{/if}</td>
               <td class="num"><Amount n={s.earned} /></td>
@@ -174,7 +183,7 @@
         <div class="z-card" style="display:flex;flex-direction:column;gap:10px">
           <div style="display:flex;align-items:center;gap:12px">
             <div style="flex:1;min-width:0"><div class="z-heading">{s.name}</div><div class="z-caption">{s.count} {plural(s.count, 'оценка', 'оценки', 'оценок')}{#if s.average < low && s.forecast} · прогноз {range?.label === 'четверть' ? 'четверти' : ''}: {s.forecast}{:else if typeLine(s)} · {typeLine(s)}{/if}</div></div>
-            <div style="text-align:right"><div class="z-avg">{dec(s.average)}</div>{@render trend(s.trend)}</div>
+            <div style="text-align:right"><div class="z-avg" style={s.average == null ? 'color:var(--ink-muted)' : ''}>{dec(s.average)}</div>{#if onlyPF(s)}<span class="z-caption">{passLine(s.distribution)}</span>{:else}{@render trend(s.trend)}{/if}</div>
           </div>
           <Dist d={s.distribution} />
           <div class="z-caption">{distLine(s.distribution)}</div>

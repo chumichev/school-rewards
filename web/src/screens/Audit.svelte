@@ -1,4 +1,5 @@
 <script>
+  import { gradeWord } from '../lib/grades.js'
   // Журнал изменений: кто, когда и что поменял.
   import Icon from '../components/Icon.svelte'
   import GradeChip from '../components/GradeChip.svelte'
@@ -24,8 +25,8 @@
     const v = e.after || e.before || {}
     if (e.entity === 'grade') {
       const s = v.subject || subject(v.subject_id)?.name || ''
-      if (e.action === 'update' && e.before?.value !== e.after?.value) return `${s}: ${e.before.value} → ${e.after.value}`
-      return `${s}${v.value ? ': ' + v.value : ''}${v.grade_date ? ' за ' + dayMonth(v.grade_date) : ''}`
+      if (e.action === 'update' && e.before?.value !== e.after?.value) return `${s}: ${gradeWord(e.before.value, true)} → ${gradeWord(e.after.value, true)}`
+      return `${s}${v.value ? ': ' + gradeWord(v.value, true) : ''}${v.grade_date ? ' за ' + dayMonth(v.grade_date) : ''}`
     }
     if (e.entity === 'payout') return `${methodName(v.method)} ${v.amount ? group(v.amount) : ''}${v.payout_date ? ' от ' + dayMonth(v.payout_date) : ''}`
     return v.name || ''

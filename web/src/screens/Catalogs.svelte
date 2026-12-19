@@ -1,4 +1,5 @@
 <script>
+  import { PASS, FAIL, gradeWord, scaleKey } from '../lib/grades.js'
   // Справочники: предметы, типы работ, шкала. Десктоп — таблица и панель; телефон — список и лист.
   import Icon from '../components/Icon.svelte'
   import GradeChip from '../components/GradeChip.svelte'
@@ -38,7 +39,7 @@
   const curScale = $derived(scales.find((s) => s.effective_from <= today()))
   const future = $derived(scales.filter((s) => s.effective_from > today()))
   const past = $derived(scales.filter((s) => s.effective_from < (curScale?.effective_from ?? '')))
-  const scaleLine = (s) => [5, 4, 3, 2, 1].map((g) => `${g}: ${signed(s['amount_' + g])}`).join(' · ') + ` · штраф ×${short(s.penalty_multiplier)}`
+  const scaleLine = (s) => [5, 4, 3, 2, 1].map((g) => `${g}: ${signed(s['amount_' + g])}`).join(' · ') + ` · зачёт: ${signed(s.amount_pass)} · не зачёт: ${signed(s.amount_fail)} · штраф ×${short(s.penalty_multiplier)}`
   const scaleRange = (s) => {
     const next = scales[scales.indexOf(s) - 1]
     const a = s.effective_from <= '2000-01-01' ? 'С начала учёта' : longDate(s.effective_from)
@@ -57,7 +58,13 @@
     <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 4px"><span class="z-label">Сейчас действует</span><span class="z-caption">{curScale && curScale.effective_from > '2000-01-01' ? 'с ' + longDate(curScale.effective_from) : 'с начала учёта'}</span></div>
     <div class="z-list">
       {#each [5, 4, 3, 2, 1] as g}<div class="z-row" style="min-height:52px"><GradeChip value={g} /><div class="z-row__main"><span class="z-row__title">Оценка {g}</span></div><Amount n={curScale['amount_' + g]} pill /></div>{/each}
-      <div class="z-row" style="min-height:52px"><GradeChip icon="scale" /><div class="z-row__main"><span class="z-row__title">Штраф за 3, 2 и 1</span><span class="z-caption">умножает отрицательную сумму</span></div><span class="z-amount" style="color:var(--ink)">×{short(curScale.penalty_multiplier)}</span></div>
+      <div class="z-row" style="min-height:52px"><GradeChip icon="scale" /><div class="z-row__main"><span class="z-row__title">Штраф за 3, 2, 1 и не зачёт</span><span class="z-caption">умножает отрицательную сумму</span></div><span class="z-amount" style="color:var(--ink)">×{short(curScale.penalty_multiplier)}</span></div>
+    </div>
+  </div>
+  <div class="m-section">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 4px"><span class="z-label">Без отметки</span><span class="z-caption">не входят в средний балл</span></div>
+    <div class="z-list">
+      {#each [PASS, FAIL] as g}<div class="z-row" style="min-height:52px"><GradeChip value={g} /><div class="z-row__main"><span class="z-row__title">{gradeWord(g)}</span></div><Amount n={curScale[scaleKey(g)]} pill /></div>{/each}
     </div>
   </div>
   <div class="z-notice z-notice--info"><Icon name="info" /><span>Итог = база × вес предмета × тип работы × коэф. учителя × штраф. Новая шкала действует с выбранной даты — старые оценки не пересчитываются.</span></div>

@@ -98,3 +98,6 @@ button { font-family: inherit; }
 .side-foot { display: flex; align-items: center; gap: var(--space-2); }
 .side-foot .side-user { flex: 1; min-width: 0; }
 .kbd-groups:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+/* Аналитика: строка зачётов под распределением 5–1 */
+.pf-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.kid-sub { display: block; font: 500 15px/20px var(--font-sans); color: var(--ink-muted); }

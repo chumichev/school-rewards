@@ -1,4 +1,5 @@
 <script>
+  import { isPassFail, gradeWord } from '../lib/grades.js'
   // Лента: баланс за год, оценки и выплаты по дням. Десктоп — таблица + панель быстрого ввода.
   import Icon from '../components/Icon.svelte'
   import GradeChip from '../components/GradeChip.svelte'
@@ -67,7 +68,7 @@
   const sub = (it) => {
     if (it.kind === 'payout') return methodName(it.p.method) + (it.p.comment ? ' · «' + it.p.comment + '»' : '')
     const g = it.g
-    return g.work_type_name + (g.school_coef !== 1 ? ' · ' + coef(g.school_coef) : '')
+    return (isPassFail(g.value) ? gradeWord(g.value) + ' · ' + g.work_type_name.toLowerCase() : g.work_type_name) + (g.school_coef !== 1 ? ' · ' + coef(g.school_coef) : '')
   }
   const locked = (it) => !(it.kind === 'grade' ? it.g.editable : it.p.editable)
 </script>

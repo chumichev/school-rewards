@@ -27,6 +27,9 @@
 .z-grade--3{background:var(--grade-3-soft);color:var(--grade-3-ink)}
 .z-grade--2{background:var(--grade-2-soft);color:var(--grade-2-ink)}
 .z-grade--1{background:var(--grade-1-soft);color:var(--grade-1-ink)}
+.z-grade--pass{background:var(--grade-4-soft);color:var(--grade-4-ink)}
+.z-grade--fail{background:var(--grade-3-soft);color:var(--grade-3-ink)}
+.z-grade .z-icon{width:58%;height:58%;stroke-width:3}
 
 /* Grade picker */
 .z-grade-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-2)}
@@ -38,7 +41,13 @@
 .z-grade-tile[aria-pressed="true"].g3{background:var(--grade-3-soft);color:var(--grade-3-ink);box-shadow:inset 0 0 0 2px var(--grade-3)}
 .z-grade-tile[aria-pressed="true"].g2{background:var(--grade-2-soft);color:var(--grade-2-ink);box-shadow:inset 0 0 0 2px var(--grade-2)}
 .z-grade-tile[aria-pressed="true"].g1{background:var(--grade-1-soft);color:var(--grade-1-ink);box-shadow:inset 0 0 0 2px var(--grade-1)}
+.z-grade-tile[aria-pressed="true"].gp{background:var(--grade-4-soft);color:var(--grade-4-ink);box-shadow:inset 0 0 0 2px var(--grade-4)}
+.z-grade-tile[aria-pressed="true"].gf{background:var(--grade-3-soft);color:var(--grade-3-ink);box-shadow:inset 0 0 0 2px var(--grade-3)}
 .z-grade-tile[aria-pressed="true"] span{color:inherit}
+.z-grade-picker--pass{grid-template-columns:repeat(2,minmax(0,1fr))}
+.z-grade-picker--pass .z-grade-tile{min-height:0}
+.z-grade-picker--pass .z-grade-tile b{display:flex;align-items:center;gap:6px;font-size:17px;line-height:32px}
+.z-grade-picker--pass .z-grade-tile .z-icon{width:20px;height:20px;stroke-width:3}
 
 /* Chips (single choice) */
 .z-chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
@@ -101,7 +110,7 @@
 /* Distribution bar & stats */
 .z-dist{display:flex;height:10px;border-radius:var(--radius-pill);overflow:hidden;background:var(--surface-sunken);gap:2px}
 .z-dist i{display:block;height:100%}
-.z-dist .d5{background:var(--grade-5)}.z-dist .d4{background:var(--grade-4)}.z-dist .d3{background:var(--grade-3)}.z-dist .d2{background:var(--grade-2)}.z-dist .d1{background:var(--grade-1)}
+.z-dist .d5{background:var(--grade-5)}.z-dist .d4{background:var(--grade-4)}.z-dist .d3{background:var(--grade-3)}.z-dist .d2{background:var(--grade-2)}.z-dist .d1{background:var(--grade-1)}.z-dist .dp{background:var(--grade-4)}.z-dist .df{background:var(--grade-3)}
 .z-avg{font:800 22px/28px var(--font-display);font-variant-numeric:tabular-nums}
 .z-trend{display:inline-flex;align-items:center;gap:2px;font:600 13px/18px var(--font-sans)}
 .z-trend--up{color:var(--plus)}.z-trend--down{color:var(--minus)}.z-trend--flat{color:var(--ink-muted)}

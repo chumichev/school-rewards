@@ -5,15 +5,15 @@
   import Amount from '../components/Amount.svelte'
   import KidShell from '../components/KidShell.svelte'
   import { app, link, today, currentYearId, subject, money } from '../lib/state.svelte.js'
-  import { loadKid } from '../lib/kid.js'
+  import { loadKid, subjectChip, passText } from '../lib/kid.js'
   import { dec, group, signed, relShort } from '../lib/format.js'
 
   let d = $state(null)
   $effect(() => { void app.version; loadKid(app.me.id, currentYearId(), today()).then((r) => (d = r)) })
 
   const name = (id) => subject(id)?.name || '—'
-  const pull = $derived((d?.subjects || []).filter((s) => s.attention).sort((a, b) => a.avg - b.avg))
-  const rest = $derived((d?.subjects || []).filter((s) => !s.attention).sort((a, b) => (subject(a.id)?.sort_order ?? 0) - (subject(b.id)?.sort_order ?? 0)))
+  const pull = $derived((d?.subjects || []).filter((s) => s.pull).sort((a, b) => (a.avg ?? 0) - (b.avg ?? 0)))
+  const rest = $derived((d?.subjects || []).filter((s) => !s.pull).sort((a, b) => (subject(a.id)?.sort_order ?? 0) - (subject(b.id)?.sort_order ?? 0)))
   const recent = $derived((d?.grades || []).slice(0, 5))
   const mood = (s) => (s.trend != null && s.trend > 0.05 ? ['z-trend--up', 'trending-up', 'Молодец'] : ['z-trend--flat', 'minus', 'Держишь'])
 </script>
@@ -28,7 +28,7 @@
     <div style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font:800 20px/26px var(--font-display);padding:0 4px">Давай подтянем</h2>
       {#each pull as s (s.id)}
-        <a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><GradeChip value={s.avg} text={dec(s.avg)} size="lg" /><span class="z-kid-subject__name">{name(s.id)}</span><span class="z-trend z-trend--down" style="font-size:15px"><Icon name="trending-down" size={18} />Подтянем</span></a>
+        <a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><GradeChip {...subjectChip(s)} size="lg" /><span class="z-kid-subject__name">{name(s.id)}{#if s.failing}<span class="kid-sub">Пока не зачёт</span>{/if}</span><span class="z-trend z-trend--down" style="font-size:15px"><Icon name="trending-down" size={18} />Подтянем</span></a>
       {/each}
     </div>
   {/if}
@@ -37,7 +37,7 @@
       <h2 style="margin:0;font:800 20px/26px var(--font-display);padding:0 4px">Мои предметы</h2>
       {#each rest as s (s.id)}
         {@const [cls, ic, word] = mood(s)}
-        <a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><GradeChip value={s.avg} text={dec(s.avg)} size="lg" /><span class="z-kid-subject__name">{name(s.id)}</span><span class="z-trend {cls}" style="font-size:15px"><Icon name={ic} size={18} />{word}</span></a>
+        <a class="z-kid-subject" href="/subject/{s.id}" use:link style="text-decoration:none;color:var(--ink)"><GradeChip {...subjectChip(s)} size="lg" /><span class="z-kid-subject__name">{name(s.id)}</span>{#if s.avg == null}<span class="z-trend z-trend--up" style="font-size:15px">{passText(s)}</span>{:else}<span class="z-trend {cls}" style="font-size:15px"><Icon name={ic} size={18} />{word}</span>{/if}</a>
       {/each}
     </div>
   {/if}

@@ -1,4 +1,5 @@
 <script>
+  import Logo from './Logo.svelte'
   // Десктоп (≥1024px): боковое меню 248px, справа — рабочая область на всю ширину.
   import Icon from './Icon.svelte'
   import ShortcutsHelp from './ShortcutsHelp.svelte'
@@ -38,7 +39,7 @@
 <svelte:window onkeydown={key} />
 <div class="z-app desktop">
   <aside class="z-side">
-    <div class="z-side__brand">Зачётка</div>
+    <div class="z-side__brand"><Logo size={28} />Школьный дневник</div>
     <ContextSwitch box />
     <nav class="z-nav" aria-label="Разделы">
       <a href="/" use:link aria-current={cur('/')}><Icon name="list" />Лента</a>

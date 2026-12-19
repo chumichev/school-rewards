@@ -1,5 +1,5 @@
-// Сервис-воркер Зачётки: оболочка приложения офлайн, push-уведомления.
-const CACHE = 'zachetka-v1'
+// Сервис-воркер «Школьного дневника»: оболочка приложения офлайн, push-уведомления.
+const CACHE = 'dnevnik-v1'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])).then(() => self.skipWaiting()))
@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let data = {}
   try { data = e.data ? e.data.json() : {} } catch { data = { body: e.data && e.data.text() } }
-  const title = data.title || 'Зачётка'
+  const title = data.title || 'Школьный дневник'
   e.waitUntil(self.registration.showNotification(title, { body: data.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: data.url || '/' }, tag: data.tag }))
 })
 

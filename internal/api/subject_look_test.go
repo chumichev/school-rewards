@@ -23,13 +23,13 @@ func TestSubjectLook(t *testing.T) {
 	}
 
 	// Existing subjects keep the default look.
-	if s := look(f.math); s.Color != "" || s.Icon != "" {
+	if s := look(f.math); s.Color != "slate" || s.Icon != "letters" {
 		t.Fatalf("default look = %+v", s)
 	}
 
 	var created struct{ ID int64 }
-	f.admin.must(201, "POST", "/api/subjects", map[string]any{"name": "Химия", "color": "green", "icon": "flask"}).decode(t, &created)
-	if s := look(created.ID); s.Color != "green" || s.Icon != "flask" {
+	f.admin.must(201, "POST", "/api/subjects", map[string]any{"name": "Химия", "color": "green", "icon": "flask-conical"}).decode(t, &created)
+	if s := look(created.ID); s.Color != "green" || s.Icon != "flask-conical" {
 		t.Fatalf("created look = %+v", s)
 	}
 
@@ -40,14 +40,14 @@ func TestSubjectLook(t *testing.T) {
 		t.Fatalf("patched look = %+v", s)
 	}
 	f.admin.must(204, "PATCH", "/api/subjects/"+itoa(f.math), map[string]any{"color": "", "icon": ""})
-	if s := look(f.math); s.Color != "" || s.Icon != "" {
+	if s := look(f.math); s.Color != "slate" || s.Icon != "letters" {
 		t.Fatalf("reset look = %+v", s)
 	}
 
-	if r := f.admin.do("PATCH", "/api/subjects/"+itoa(f.math), map[string]any{"icon": "<svg>"}); r.code() != "bad_icon" {
+	if r := f.admin.do("PATCH", "/api/subjects/"+itoa(f.math), map[string]any{"icon": "rocket"}); r.code() != "bad_icon" {
 		t.Fatalf("bad icon accepted: %s", r.code())
 	}
-	if r := f.admin.do("POST", "/api/subjects", map[string]any{"name": "Музыка", "color": "Red!"}); r.code() != "bad_color" {
+	if r := f.admin.do("POST", "/api/subjects", map[string]any{"name": "Музыка", "color": "gold"}); r.code() != "bad_color" {
 		t.Fatalf("bad colour accepted: %s", r.code())
 	}
 }

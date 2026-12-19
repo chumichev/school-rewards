@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/chumichev/school-rewards/internal/analytics"
-	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/chumichev/school-rewards/internal/clock"
@@ -339,15 +339,26 @@ type NewSubject struct {
 	Icon      string  `json:"icon"`
 }
 
-// lookID matches colour and icon ids of the design system; the sets themselves live in the UI,
-// so the server only keeps the value tidy. "" means the default look.
-var lookID = regexp.MustCompile(`^[a-z0-9-]{0,32}$`)
+// Subject colours and icons of the design system (design/subject-icons-spec.md).
+var (
+	SubjectColors = []string{"blue", "indigo", "violet", "pink", "red", "orange", "amber", "lime", "green", "teal", "cyan", "slate"}
+	SubjectIcons  = []string{"letters", "calculator", "sigma", "triangle-right", "pen-line", "book-open", "languages", "landmark", "scale",
+		"earth", "leaf", "atom", "flask-conical", "laptop", "music", "palette", "dumbbell", "hammer", "shield-plus", "sprout",
+		"telescope", "coins", "drafting-compass", "puzzle", "lightbulb"}
+)
 
-func validLook(color, icon string) error {
-	if !lookID.MatchString(color) {
+// validLook fills defaults (slate letters) and rejects ids outside the sets.
+func validLook(color, icon *string) error {
+	if *color == "" {
+		*color = "slate"
+	}
+	if *icon == "" {
+		*icon = "letters"
+	}
+	if !slices.Contains(SubjectColors, *color) {
 		return Invalid("bad_color", "Неизвестный цвет")
 	}
-	if !lookID.MatchString(icon) {
+	if !slices.Contains(SubjectIcons, *icon) {
 		return Invalid("bad_icon", "Неизвестная иконка")
 	}
 	return nil
@@ -377,7 +388,7 @@ func (a *App) createSubjectTx(ctx context.Context, tx *sql.Tx, actor *User, in N
 	if err := validCoef(in.Weight, "Вес предмета"); err != nil {
 		return 0, err
 	}
-	if err := validLook(in.Color, in.Icon); err != nil {
+	if err := validLook(&in.Color, &in.Icon); err != nil {
 		return 0, err
 	}
 	now := a.now()
@@ -440,7 +451,7 @@ func (a *App) UpdateSubject(ctx context.Context, actor *User, id int64, p Catalo
 		if p.Icon != nil {
 			icon = *p.Icon
 		}
-		if err := validLook(color, icon); err != nil {
+		if err := validLook(&color, &icon); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE subjects SET name=?, archived=?, sort_order=?, color=?, icon=? WHERE id=?`, name, boolInt(archived), sort, color, icon, id)

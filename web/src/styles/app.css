@@ -26,6 +26,9 @@ button { font-family: inherit; }
 .m-section { display: flex; flex-direction: column; gap: var(--space-2); }
 .m-section > .z-label { padding: 0 var(--space-1); }
 
+.z-subject { min-width: 0; overflow: hidden; }
+.z-subject__name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* нижний лист */
 .sheet-scrim { overscroll-behavior: contain; touch-action: none; position: fixed; inset: 0; z-index: 40; background: var(--scrim); display: flex; flex-direction: column; justify-content: flex-end; animation: fade 150ms ease-out; }
 .sheet-scrim .z-sheet { max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-sizing: border-box; animation: rise 240ms cubic-bezier(.2,.8,.2,1); padding-bottom: max(var(--space-5), env(safe-area-inset-bottom)); }

@@ -125,7 +125,7 @@
   <div class="z-label">Предмет</div>
   <div class="z-subjects">
     {#each visible as s (s.id)}
-      <button class="z-subject" style={desk ? 'min-height:60px;padding:10px' : ''} aria-pressed={subjectId === s.id} onclick={() => (subjectId = s.id)}><SubjectMark id={s.id} />{s.name}</button>
+      <button class="z-subject" style={desk ? 'min-height:60px;padding:10px' : ''} aria-pressed={subjectId === s.id} onclick={() => (subjectId = s.id)}><SubjectMark id={s.id} /><span class="z-subject__name" title={s.name}>{s.name}</span></button>
     {/each}
     {#if visible.length < subjects.length}
       <button class="z-subject" style={desk ? 'min-height:60px;padding:10px' : ''} aria-pressed="false" onclick={() => (showAll = true)}><span class="z-subject__mark">…</span>Все предметы</button>

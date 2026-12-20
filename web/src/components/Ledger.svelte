@@ -109,7 +109,7 @@
     {#each periods as p, i}
       <div style="display:flex;justify-content:space-between;gap:12px;{i ? 'padding-top:12px;border-top:1px solid var(--line)' : ''}">
         <div style="min-width:0"><div class="z-heading">{p.name}</div><div class="z-caption">{p.sub} · {p.r.count} оц.{p.r.average != null ? ' · ср. ' + dec(p.r.average) : ''} · выпл. {p.r.paid ? group(p.r.paid) : 0}</div></div>
-        <div style="text-align:right"><b class="z-num" style="font:700 17px/24px var(--font-sans)">{signed(p.r.plus + p.r.minus)}</b><div class="z-caption z-num"><span style="color:var(--plus)">{signed(p.r.plus)}</span> · <span style="color:var(--minus)">{signed(p.r.minus)}</span></div></div>
+        <div style="text-align:right;white-space:nowrap;flex:none"><b class="z-num" style="font:700 17px/24px var(--font-sans)">{signed(p.r.plus + p.r.minus)}</b><div class="z-caption z-num"><span style="color:var(--plus)">{signed(p.r.plus)}</span> · <span style="color:var(--minus)">{signed(p.r.minus)}</span></div></div>
       </div>
     {/each}
   </div>

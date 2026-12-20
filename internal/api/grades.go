@@ -284,6 +284,9 @@ func (s *Server) analyticsRoutes() {
 	m.HandleFunc("GET /api/children/{id}/analytics/balance", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
 		return s.App.AnalyticsBalance(r.Context(), u, c, qInt(r, "year_id"))
 	})))
+	m.HandleFunc("GET /api/children/{id}/analytics/ledger", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
+		return s.App.AnalyticsLedger(r.Context(), u, c, qInt(r, "year_id"))
+	})))
 	m.HandleFunc("GET /api/children/{id}/analytics/attention", s.auth(s.analytics(func(r *http.Request, u *app.User, c int64) (any, error) {
 		return s.App.AnalyticsAttention(r.Context(), u, c)
 	})))

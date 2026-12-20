@@ -6,9 +6,10 @@
   import Amount from '../components/Amount.svelte'
   import Dist from '../components/Dist.svelte'
   import BalanceChart from '../components/BalanceChart.svelte'
+  import Ledger from '../components/Ledger.svelte'
   import MobileShell from '../components/MobileShell.svelte'
   import DesktopShell from '../components/DesktopShell.svelte'
-  import { app, today, year, isArchive, subject, workType, money } from '../lib/state.svelte.js'
+  import { app, today, year, isArchive, isParent, subject, workType, money } from '../lib/state.svelte.js'
   import { get, qs } from '../lib/api.js'
   import { loadGrades, average, weekStart } from '../lib/data.js'
   import { dec, delta, addDays, signed, plural, yearShort } from '../lib/format.js'
@@ -21,6 +22,10 @@
   let balancePts = $state([])
   let prevYearAvg = $state(null)
   let compare = $state(false)
+  // «Обзор | Сводка»: сводка только у родителя и админа
+  let tab = $state(sessionStorage.getItem('an-tab') === 'ledger' && isParent() ? 'ledger' : 'overview')
+  $effect(() => { sessionStorage.setItem('an-tab', tab) })
+  const ledger = $derived(tab === 'ledger' && isParent())
 
   const y = $derived(year())
   const anchor = $derived(y ? (today() < y.end_date ? today() : y.end_date) : today())
@@ -119,6 +124,15 @@
   </div>
 {/snippet}
 
+{#snippet tabs(style = '')}
+  {#if isParent()}
+    <div class="z-seg" role="group" aria-label="Раздел" {style}>
+      <button aria-pressed={!ledger} onclick={() => (tab = 'overview')}>Обзор</button>
+      <button aria-pressed={ledger} onclick={() => (tab = 'ledger')}>Сводка</button>
+    </div>
+  {/if}
+{/snippet}
+
 {#snippet trend(x, suffix = '')}
   {#if x == null}<span class="z-caption">—</span>{:else}<span class="z-trend {trendCls(x)}"><Icon name={trendIcon(x)} size={16} />{delta(x)}{suffix}</span>{/if}
 {/snippet}
@@ -134,7 +148,10 @@
 
 {#if app.desktop}
   <DesktopShell>
-    <div class="z-pagehead"><h1>Аналитика</h1>{@render seg('width:420px')}{#if range?.prevLabel}<button class="z-btn z-btn--secondary" aria-pressed={compare} onclick={() => (compare = !compare)}>{compare ? 'Скрыть сравнение' : 'Сравнить ' + (range.prevName ? 'с ' + range.prevName.replace('четверть', 'четвертью') : range.prevLabel.replace('к ', 'с ').replace('прошлой неделе', 'прошлой неделей').replace('прошлому месяцу', 'прошлым месяцем').replace('прошлому году', 'прошлым годом'))}</button>{/if}</div>
+    <div class="z-pagehead"><h1>Аналитика</h1>{@render tabs('width:220px')}{#if !ledger}{@render seg('width:420px')}{/if}{#if !ledger && range?.prevLabel}<button class="z-btn z-btn--secondary" aria-pressed={compare} onclick={() => (compare = !compare)}>{compare ? 'Скрыть сравнение' : 'Сравнить ' + (range.prevName ? 'с ' + range.prevName.replace('четверть', 'четвертью') : range.prevLabel.replace('к ', 'с ').replace('прошлой неделе', 'прошлой неделей').replace('прошлому месяцу', 'прошлым месяцем').replace('прошлому году', 'прошлым годом'))}</button>{/if}</div>
+    {#if ledger}
+      <Ledger />
+    {:else}
     <div class="d-stats">
       <div class="z-card d-stat"><span class="z-caption">Средний балл</span><span class="d-stat__value">{dec(avg)}</span><span class="z-caption">{#if avg != null && prevAvg != null}{@render trend(avg - prevAvg, ' ' + range.prevLabel)}{:else}за {range?.label}{/if}</span></div>
       <div class="z-card d-stat"><span class="z-caption">Оценок</span><span class="d-stat__value">{summary?.count ?? 0}</span><span class="z-caption">{summary?.distribution?.[5] ?? 0} {plural(summary?.distribution?.[5] ?? 0, 'пятёрка', 'пятёрки', 'пятёрок')}</span></div>
@@ -166,9 +183,14 @@
     {:else}
       <div class="z-card empty">За {range?.label} оценок нет.</div>
     {/if}
+    {/if}
   </DesktopShell>
 {:else}
   <MobileShell context>
+    {@render tabs()}
+    {#if ledger}
+      <Ledger mobile />
+    {:else}
     {@render seg()}
     <div class="stat3">
       <div class="z-card mini-stat"><span class="z-caption">Средний</span><b>{dec(avg)}</b><span class="z-caption">{#if avg != null && prevAvg != null}{@render trend(avg - prevAvg)}{:else}&nbsp;{/if}</span></div>
@@ -190,6 +212,7 @@
           <div class="z-caption">{distLine(s.distribution)}</div>
         </div>
       {/each}
+    {/if}
     {/if}
   </MobileShell>
 {/if}

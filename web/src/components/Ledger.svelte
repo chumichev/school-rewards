@@ -1,6 +1,7 @@
 <script>
   // «Сводка» в аналитике (только родитель): периоды, помесячная таблица, начислено и удержано.
   import BarChart from './BarChart.svelte'
+  import Dist from './Dist.svelte'
   import { app, year, isArchive, money } from '../lib/state.svelte.js'
   import { get, qs } from '../lib/api.js'
   import { dec, signed, group, dayMonth, monthName, yearShort, addDays } from '../lib/format.js'
@@ -43,6 +44,7 @@
     { name: 'Эта неделя', sub: dayMonth(data.periods.week.from) + ' – ' + dayMonth(data.periods.week.to), r: data.periods.week },
     { name: 'Учебный год', sub: yearShort(y?.name), r: data.periods.year },
   ] : [])
+  const distLine = (d) => [5, 4, 3, 2, 1].filter((k) => d[k]).map((k) => `${k} — ${d[k]}`).join(' · ')
   const mobileMonths = $derived([...rows].filter((r) => !r.future).reverse())
 </script>
 
@@ -58,7 +60,7 @@
   {#if empty}
     <td class="num" colspan="12"></td>
   {:else}
-    <td class="num">{r.count || '–'}</td><td class="num">{r.average != null ? dec(r.average, 2) : '–'}</td>
+    <td class="num">{r.count || '–'}</td><td class="num">{r.average != null ? dec(r.average) : '–'}</td>
     {#each ['5', '4', '3', '2', '1'] as k}<td class="num">{r.dist[k] || '–'}</td>{/each}
     <td class="num plus sep">{nz(r.plus)}</td><td class="num minus">{nz(r.minus)}</td>
     <td class="num" style="font-weight:600">{r.plus || r.minus ? signed(r.plus + r.minus) : '–'}</td>
@@ -106,7 +108,7 @@
   <div class="z-card" style="display:flex;flex-direction:column;gap:var(--space-3)">
     {#each periods as p, i}
       <div style="display:flex;justify-content:space-between;gap:12px;{i ? 'padding-top:12px;border-top:1px solid var(--line)' : ''}">
-        <div style="min-width:0"><div class="z-heading">{p.name}</div><div class="z-caption">{p.sub} · {p.r.count} оц.{p.r.average != null ? ' · ср. ' + dec(p.r.average) : ''}</div></div>
+        <div style="min-width:0"><div class="z-heading">{p.name}</div><div class="z-caption">{p.sub} · {p.r.count} оц.{p.r.average != null ? ' · ср. ' + dec(p.r.average) : ''} · выпл. {p.r.paid ? group(p.r.paid) : 0}</div></div>
         <div style="text-align:right"><b class="z-num" style="font:700 17px/24px var(--font-sans)">{signed(p.r.plus + p.r.minus)}</b><div class="z-caption z-num"><span style="color:var(--plus)">{signed(p.r.plus)}</span> · <span style="color:var(--minus)">{signed(p.r.minus)}</span></div></div>
       </div>
     {/each}
@@ -125,7 +127,8 @@
         <span>Удержано</span><span style="color:var(--minus)">{nz(r.m.minus)}</span>
         <span>Выплачено</span><span>{r.m.paid ? group(r.m.paid) : '–'}</span>
       </div>
-      <div class="z-month__total"><span>Баланс</span><span style="color:{r.m.balance < 0 ? 'var(--minus)' : 'var(--ink)'}">{signed(r.m.balance)} {cur}</span></div>
+      {#if r.m.count}<Dist d={r.m.dist} height={8} /><div class="z-caption">{distLine(r.m.dist)}</div>{/if}
+      <div class="z-month__total"><span>Итого {signed(r.m.plus + r.m.minus)}</span><span style="color:{r.m.balance < 0 ? 'var(--minus)' : 'var(--ink)'}">Баланс {signed(r.m.balance)}</span></div>
     </div>
   {/each}
 {/if}

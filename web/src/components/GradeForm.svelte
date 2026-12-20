@@ -33,6 +33,7 @@
   let freq = $state({})
   let allOpen = $state(false)
   let moreBtn = $state(null)
+  let subjGrid = $state(null)
   let subjQuery = $state('')
   let subjItems = $state([])
   let dateInput = $state(null)
@@ -167,7 +168,7 @@
 {#if desk}
   <div class="m-section">
     <div class="z-label">Предмет</div>
-    <div class="z-subjects z-subjects--compact">
+    <div class="z-subjects z-subjects--compact" bind:this={subjGrid}>
       {#each compact as s (s.id)}
         <button class="z-subject" aria-pressed={subjectId === s.id} title={s.name} onclick={() => (subjectId = s.id)}><SubjectMark id={s.id} /><span class="z-subject__name">{s.name}</span></button>
       {/each}
@@ -176,7 +177,7 @@
       {/if}
     </div>
     {#if allOpen}
-      <Menu anchor={moreBtn} onclose={() => (allOpen = false)} onkeydown={subjKey} minWidth={260}>
+      <Menu anchor={subjGrid} onclose={() => (allOpen = false)} onkeydown={subjKey}>
         <input class="z-input z-menu__search" id="qf-subj-search" placeholder="Найти предмет" aria-label="Найти предмет" bind:value={subjQuery} use:focusOnMount />
         <div role="listbox" aria-label="Предмет" style="display:contents">
           {#each found as s, i (s.id)}

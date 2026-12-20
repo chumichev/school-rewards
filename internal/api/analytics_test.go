@@ -96,3 +96,31 @@ func TestAnalyticsEndpoints(t *testing.T) {
 	f.admin.must(200, "GET", child+"/analytics/compare?kind=year", nil)
 	f.admin.must(200, "GET", child+"/analytics/compare?kind=month", nil)
 }
+
+func TestAnalyticsLedger(t *testing.T) {
+	e := newEnv(t)
+	f := e.family(t)
+	f.grade(t, map[string]any{"subject_id": f.math, "work_type_id": f.test, "value": 5, "grade_date": "2026-10-05"}) // +300
+	f.grade(t, map[string]any{"subject_id": f.math, "value": 2, "grade_date": "2026-12-14"})                         // -225
+	f.admin.must(201, "POST", "/api/payouts", map[string]any{"child_id": f.child, "amount": 100, "payout_date": "2026-12-15"})
+	var rep struct {
+		Periods struct {
+			Year struct{ Count, Plus, Minus, Paid, Balance int64 } `json:"year"`
+		} `json:"periods"`
+		Months []struct {
+			Month                             string
+			Count, Plus, Minus, Paid, Balance int64
+		} `json:"months"`
+	}
+	path := "/api/children/" + itoa(f.child) + "/analytics/ledger"
+	f.admin.must(200, "GET", path, nil).decode(t, &rep)
+	y := rep.Periods.Year
+	if y.Count != 2 || y.Plus != 300 || y.Minus != -225 || y.Paid != 100 || y.Balance != -25 {
+		t.Fatalf("year: %+v", y)
+	}
+	// September..December, the future is not returned.
+	if len(rep.Months) != 4 || rep.Months[1].Month != "2026-10" || rep.Months[1].Plus != 300 || rep.Months[1].Balance != 300 || rep.Months[3].Balance != -25 {
+		t.Fatalf("months: %+v", rep.Months)
+	}
+	e.client().login("masha", "1234").must(403, "GET", path, nil)
+}

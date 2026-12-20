@@ -216,3 +216,26 @@
 .z-menu__item:hover,.z-menu__item.is-active{background:var(--surface-sunken)}
 .z-menu__item[aria-selected="true"]{color:var(--brand-strong);background:var(--brand-soft)}
 .z-menu__item .z-check{width:18px;height:18px;color:var(--brand)}
+/* SummaryTable — плотная таблица сводки (#20) */
+.z-table--dense th{padding:var(--space-2) var(--space-3);white-space:nowrap}
+.z-table--dense td{height:40px;padding:var(--space-1) var(--space-3);white-space:nowrap}
+.z-table--dense th.num .z-grade{width:24px;height:24px;font-size:13px;border-radius:var(--radius-sm);vertical-align:middle}
+.z-table tr.is-current td{background:var(--brand-soft)}
+.z-table tr.is-current td:first-child{box-shadow:inset 4px 0 0 var(--brand),inset 0 -1px 0 var(--line);font-weight:700}
+.z-table tr.is-future td{color:var(--ink-muted)}
+.z-table tfoot td{font-weight:700;background:var(--surface-sunken);box-shadow:inset 0 1px 0 var(--line-strong);height:44px}
+.z-table .plus{color:var(--plus)} .z-table .minus{color:var(--minus)}
+.z-table .sep{box-shadow:inset 1px 0 0 var(--line),inset 0 -1px 0 var(--line)}
+/* Legend — легенда диаграммы */
+.z-legend{display:flex;gap:var(--space-4);flex-wrap:wrap;font:500 13px/18px var(--font-sans);color:var(--ink-muted)}
+.z-legend span{display:inline-flex;align-items:center;gap:6px}
+.z-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* MonthCard — месяц в сводке на телефоне */
+.z-month{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}
+.z-month.is-current{box-shadow:inset 0 0 0 2px var(--brand),var(--shadow-card)}
+.z-month__head{display:flex;align-items:baseline;gap:var(--space-2)}
+.z-month__head b{font:800 18px/24px var(--font-display);flex:1}
+.z-month__grid{display:grid;grid-template-columns:1fr auto;gap:2px var(--space-3);font:400 14px/20px var(--font-sans);font-variant-numeric:tabular-nums}
+.z-month__grid span:nth-child(even){text-align:right;font-weight:600}
+.z-month__total{display:flex;justify-content:space-between;padding-top:var(--space-2);border-top:1px solid var(--line);font:600 15px/20px var(--font-sans);font-variant-numeric:tabular-nums}
+.z-table--dense tr.is-future td{height:28px;padding-top:0;padding-bottom:0}

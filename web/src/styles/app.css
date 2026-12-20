@@ -112,3 +112,9 @@ button { font-family: inherit; }
 .qf-date input { position: absolute; inset: 0; opacity: 0; pointer-events: none; width: 100%; }
 .qf-total { border-top: 1px solid var(--line); padding-top: var(--space-3); }
 .z-menu.is-fixed { position: fixed; z-index: 60; box-sizing: border-box; }
+
+/* сводка */
+.ledger-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.ledger-tables { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow-x: auto; }
+.ledger-chart { display: flex; flex-direction: column; gap: var(--space-3); }
+@media (min-width: 1600px) { .ledger-cols { grid-template-columns: minmax(0, 1fr) 420px; } }

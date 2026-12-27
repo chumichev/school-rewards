@@ -35,7 +35,7 @@
     await patch('/api/settings', { currency: g.currency, currency_position: g.currency_position, digest_weekday: +g.digest_weekday, digest_time: g.digest_time, low_average: parseCoef(g.low_average), drop_threshold: parseCoef(g.drop_threshold) })
     await reloadCore()
   }, 'Сохранено')
-  const saveSmtp = () => run('smtp', async () => { await put('/api/settings/smtp', { ...smtp, port: +smtp.port, password: smtpPass || undefined }); smtpPass = '' }, 'Почта сохранена')
+  const saveSmtp = () => run('smtp', async () => { const { password_set, ...cfg } = smtp; await put('/api/settings/smtp', { ...cfg, port: +smtp.port, password: smtpPass || undefined }); smtpPass = '' }, 'Почта сохранена')
   const testSmtp = () => run('smtp', () => post('/api/settings/smtp/test'), 'Тестовое письмо отправлено')
   const togglePush = () => run('push', async () => { if (push.subscribed) await unsubscribe(); else await subscribe(); push = await pushState() }, null)
   const testPush = () => run('push', () => post('/api/push/test'), 'Уведомление отправлено')
